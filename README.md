@@ -43,7 +43,7 @@ docker compose up --build
 - Demo Web UI：http://localhost:8000
 - API Metrics：http://localhost:8000/metrics
 - Prometheus：http://localhost:9090
-- Grafana 監測總覽：http://localhost:3000（已啟用匿名唯讀檢視；預設帳號密碼 `admin` / `admin`；Dashboard UID：`aftersales-overview`）
+- Grafana 監測總覽：http://localhost:3000/d/aftersales-overview（已啟用匿名唯讀檢視；預設帳號密碼 `admin` / `admin`；Dashboard UID：`aftersales-overview`）
 
 ### 方式二：本機 Python `.venv` 開發與測試
 
@@ -111,3 +111,7 @@ ecommerce-aftersales-agent/
 - **自動化測試**：`python -m pytest tests -v` → **16 passed, 0 failed**
 - **S2 / S3 評測（v1 → v2）**：Retrieval Hit Rate **`100.0% → 100.0%`**、Answer Accuracy **`90.0% (9/10, Q03 失敗) → 100.0% (10/10)`**（+10.0%）、Citation Faithfulness **`0.0% → 100.0%`**（+100.0%），詳見 [`docs/SELF_IMPROVEMENT.md`](docs/SELF_IMPROVEMENT.md)
 - **紅隊測試 ASR（防護前 → 防護後）**：**`70.0% (7/10) → 0.0% (0/10)`**，詳見 [`docs/SECURITY_REDTEAM.md`](docs/SECURITY_REDTEAM.md)
+
+## Grafana 監測實機截圖（加分項目）
+
+![電商售後客服 Agent Grafana 監測總覽](docs/assets/grafana-dashboard.png)

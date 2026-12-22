@@ -42,7 +42,7 @@
 在 [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) 的 `docker-and-trivy` job 中，每次 `push` 與 `pull_request` 皆會：
 
 1. 建置映像檔：`docker build -t aftersales-agent:ci .`（基於 `python:3.12-slim` 與非 root 使用者 `appuser` UID `1000`）。
-2. 執行 Trivy 掃描（`aquasecurity/trivy-action@0.28.0`）：
+2. 執行 Trivy 掃描（`aquasecurity/trivy-action@v0.36.0`）：
    - `severity: "CRITICAL,HIGH"`：攔截高危與嚴重漏洞。
    - `ignore-unfixed: true`：忽略上游尚無修補版本的漏洞，避免雜訊。
    - `exit-code: "1"`：一旦發現可修補的高危／嚴重漏洞即中斷 CI，阻擋不安全映像檔發布。

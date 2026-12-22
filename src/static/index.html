@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230284c7'/%3E%3Ctext x='16' y='22' font-size='18' text-anchor='middle' fill='white' font-family='sans-serif'%3E%E5%AE%A2%3C/text%3E%3C/svg%3E" />
   <title>電商售後 AI Agent 展示平台</title>
   <style>
     :root {
@@ -109,10 +110,12 @@
       border: 1px solid var(--border);
       border-radius: 8px;
     }
-    .msg { padding: 10px 12px; border-radius: 8px; white-space: pre-wrap; line-height: 1.5; font-size: 14px; }
+    .msg { padding: 10px 12px; border-radius: 8px; line-height: 1.5; font-size: 14px; }
+    .msg-body { white-space: pre-wrap; word-break: break-word; }
     .msg.user { background: #1e3a5f; align-self: flex-end; max-width: 85%; }
     .msg.agent { background: #1f2937; border: 1px solid var(--border); align-self: flex-start; max-width: 95%; }
     .msg-meta { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+    .side-scroll { max-height: 260px; overflow-y: auto; padding-right: 4px; }
     .input-row { display: flex; gap: 8px; margin-top: 10px; }
     .input-row input { flex: 1; }
     .action-banner {
@@ -151,7 +154,7 @@
     </div>
     <div class="header-links">
       <a href="/metrics" target="_blank">/metrics</a>
-      <a href="http://localhost:3000" target="_blank">Grafana (3000)</a>
+      <a href="http://localhost:3000/d/aftersales-overview" target="_blank">Grafana (3000)</a>
     </div>
   </header>
 
@@ -185,10 +188,7 @@
       <div class="card">
         <h2>對話區</h2>
         <div id="chatLog" class="chat-log">
-          <div class="msg agent">
-            <div class="msg-meta">系統</div>
-            歡迎使用電商售後 AI Agent。請選擇上方 Demo 按鈕或直接輸入問題（例如查詢 ORD-1001 退貨、生鮮食品規定或部分退貨運費）。
-          </div>
+          <div class="msg agent"><div class="msg-meta">系統</div><div class="msg-body">歡迎使用電商售後 AI Agent。請選擇上方 Demo 按鈕或直接輸入問題（例如查詢 ORD-1001 退貨、生鮮食品規定或部分退貨運費）。</div></div>
         </div>
 
         <div id="hitlBanner" class="action-banner">
@@ -217,21 +217,24 @@
     <aside>
       <div class="card">
         <h2>Multi-Agent Trace 與引用來源</h2>
-        <div id="traceList" class="muted">尚無執行軌跡。</div>
+        <div id="traceList" class="muted side-scroll">尚無執行軌跡。</div>
         <h2 style="margin-top:14px;">Citations（知識庫引用）</h2>
-        <div id="citationList" class="muted">尚無引用段落。</div>
+        <div id="citationList" class="muted side-scroll">尚無引用段落。</div>
       </div>
 
       <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
           <h2 style="margin:0;">狀態檢視</h2>
-          <button onclick="refreshSideData()">重新整理</button>
+          <div style="display:flex; gap:6px;">
+            <button onclick="resetDemoOrders()">重置示範訂單</button>
+            <button onclick="refreshSideData()">重新整理</button>
+          </div>
         </div>
         <div class="tabs" style="margin-top:10px;">
           <button id="tabOrders" class="tab active" onclick="switchTab('orders')">訂單列表</button>
           <button id="tabAudit" class="tab" onclick="switchTab('audit')">稽核日誌</button>
         </div>
-        <div id="sideTable" class="muted">載入中...</div>
+        <div id="sideTable" class="muted side-scroll">載入中...</div>
       </div>
     </aside>
   </main>
@@ -259,16 +262,28 @@
       const log = document.getElementById('chatLog');
       const div = document.createElement('div');
       div.className = 'msg ' + (role === 'user' ? 'user' : 'agent');
-      div.innerHTML = `<div class="msg-meta">${meta || (role === 'user' ? '使用者' : 'AI Agent')}</div>`;
-      div.appendChild(document.createTextNode(text));
+      const metaDiv = document.createElement('div');
+      metaDiv.className = 'msg-meta';
+      metaDiv.textContent = meta || (role === 'user' ? '使用者' : 'AI Agent');
+      const bodyDiv = document.createElement('div');
+      bodyDiv.className = 'msg-body';
+      bodyDiv.textContent = text;
+      div.appendChild(metaDiv);
+      div.appendChild(bodyDiv);
       log.appendChild(div);
       log.scrollTop = log.scrollHeight;
     }
 
+    function displayStatus(data) {
+      if ((data.trace || []).some(t => t.status === 'blocked')) return 'blocked';
+      return data.status;
+    }
+
     function renderResponse(data) {
       currentSessionId = data.session_id;
-      document.getElementById('sessionInfo').textContent = `Session: ${data.session_id} (${data.status}) | Steps: ${data.step_count}/${data.max_steps}`;
-      appendMsg('agent', data.answer, `AI Agent · 狀態=${data.status} · 步數=${data.step_count}/${data.max_steps}`);
+      const shownStatus = displayStatus(data);
+      document.getElementById('sessionInfo').textContent = `Session: ${data.session_id} (${shownStatus}) | Steps: ${data.step_count}/${data.max_steps}`;
+      appendMsg('agent', data.answer, `AI Agent · 狀態=${shownStatus} · 步數=${data.step_count}/${data.max_steps}`);
 
       const hitl = document.getElementById('hitlBanner');
       if (data.status === 'awaiting_approval' && data.pending_action) {
@@ -316,6 +331,20 @@
       refreshSideData();
     }
 
+    async function postJson(url, body = null) {
+      const opts = { method: 'POST' };
+      if (body !== null) {
+        opts.headers = { 'Content-Type': 'application/json' };
+        opts.body = JSON.stringify(body);
+      }
+      const res = await fetch(url, opts);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.detail || `HTTP ${res.status}`);
+      }
+      return data;
+    }
+
     async function sendMessage(overrideText = null, interruptAfter = null) {
       const input = document.getElementById('userInput');
       const text = (overrideText ?? input.value).trim();
@@ -328,12 +357,11 @@
         safety_guard: document.getElementById('safetyGuard').value === 'true',
       };
       if (interruptAfter) body.interrupt_after_step = interruptAfter;
-      const res = await fetch('/api/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-      renderResponse(await res.json());
+      try {
+        renderResponse(await postJson('/api/chat', body));
+      } catch (err) {
+        appendMsg('agent', `請求失敗：${err.message}`, '系統錯誤');
+      }
     }
 
     function runDemo(kind) {
@@ -345,21 +373,37 @@
 
     async function sendApproval(approved) {
       if (!currentSessionId) return;
-      const res = await fetch(`/api/sessions/${currentSessionId}/approve`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      try {
+        renderResponse(await postJson(`/api/sessions/${currentSessionId}/approve`, {
           approved,
           approver: document.getElementById('approverInput').value || 'human_operator',
-        }),
-      });
-      renderResponse(await res.json());
+        }));
+      } catch (err) {
+        appendMsg('agent', `審核操作失敗：${err.message}`, '系統錯誤');
+      }
     }
 
     async function resumeSession() {
       if (!currentSessionId) return;
-      const res = await fetch(`/api/sessions/${currentSessionId}/resume`, { method: 'POST' });
-      renderResponse(await res.json());
+      try {
+        renderResponse(await postJson(`/api/sessions/${currentSessionId}/resume`));
+      } catch (err) {
+        appendMsg('agent', `續跑失敗：${err.message}`, '系統錯誤');
+      }
+    }
+
+    async function resetDemoOrders() {
+      try {
+        const data = await postJson('/api/demo/reset');
+        currentSessionId = null;
+        document.getElementById('hitlBanner').classList.remove('show');
+        document.getElementById('resumeBanner').classList.remove('show');
+        document.getElementById('sessionInfo').textContent = 'Session: 尚未建立';
+        appendMsg('agent', `已重置 ${data.orders_reset} 筆示範訂單（ORD-1001 恢復為可退貨狀態）。`, '系統');
+        await refreshSideData();
+      } catch (err) {
+        appendMsg('agent', `重置失敗：${err.message}`, '系統錯誤');
+      }
     }
 
     function switchTab(tab) {

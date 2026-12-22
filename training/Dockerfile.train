@@ -1,0 +1,25 @@
+FROM pytorch/pytorch:2.5.1-cuda12.4-cudnn9-runtime
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    HF_HUB_ENABLE_HF_TRANSFER=0
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends git \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN git clone --depth 1 https://github.com/ggml-org/llama.cpp.git /opt/llama.cpp
+
+RUN pip install --no-cache-dir \
+    "torch==2.5.1" \
+    "transformers>=4.46,<4.50" \
+    "peft>=0.13,<0.15" \
+    "bitsandbytes>=0.44,<0.46" \
+    "accelerate>=1.0,<1.4" \
+    "datasets>=3.0,<3.3" \
+    "sentencepiece>=0.2,<1" \
+    "protobuf>=4.25,<6" \
+    "huggingface_hub>=0.26,<1" \
+    "/opt/llama.cpp/gguf-py"
+
+WORKDIR /workspace

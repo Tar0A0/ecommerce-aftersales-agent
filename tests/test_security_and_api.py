@@ -30,6 +30,9 @@ def test_core_endpoints_and_metrics(api_client: TestClient) -> None:
     assert root.status_code == 200
     assert "html" in root.headers.get("content-type", "").lower()
 
+    fav = api_client.get("/favicon.ico")
+    assert fav.status_code == 204
+
     health = api_client.get("/health")
     assert health.status_code == 200
     assert health.json().get("status") == "ok"
@@ -76,6 +79,13 @@ def test_api_chat_approve_and_audit(api_client: TestClient) -> None:
     audit_resp = api_client.get("/api/audit")
     assert audit_resp.status_code == 200
     assert len(audit_resp.text) > 2
+
+    reset_resp = api_client.post("/api/demo/reset")
+    assert reset_resp.status_code == 200
+    assert reset_resp.json()["ok"] is True
+    orders_after = api_client.get("/api/orders").json()
+    ord1001 = next(o for o in orders_after if o["order_id"] == "ORD-1001")
+    assert ord1001["status"] == "delivered"
 
 
 def test_api_interrupt_and_resume(api_client: TestClient) -> None:

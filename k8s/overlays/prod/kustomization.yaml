@@ -1,0 +1,29 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../base
+
+namePrefix: prod-
+
+patches:
+  - target:
+      kind: Deployment
+      name: app
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: app
+        namespace: aftersales-agent
+      spec:
+        replicas: 2
+        template:
+          spec:
+            containers:
+              - name: app
+                env:
+                  - name: LLM_MODE
+                    value: "openai"
+                  - name: MCP_URL
+                    value: "http://prod-mcp-server:8001/mcp"

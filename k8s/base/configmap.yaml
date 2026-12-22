@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: aftersales-config
+  namespace: aftersales-agent
+data:
+  LLM_MODE: "mock"
+  LLM_BASE_URL: "https://api.openai.com/v1"
+  LLM_MODEL: "gpt-4o-mini"
+  MCP_TRANSPORT: "http"
+  MCP_URL: "http://mcp-server:8001/mcp"
+  MAX_STEPS: "6"
+  SAFETY_GUARD_ENABLED: "true"
+  DB_PATH: "/app/data/app.db"
+  AUDIT_LOG_PATH: "/app/data/audit.jsonl"

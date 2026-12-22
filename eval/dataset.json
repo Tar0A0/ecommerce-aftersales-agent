@@ -1,0 +1,72 @@
+[
+  {
+    "id": "Q01",
+    "question": "一般商品鑑賞期幾天？",
+    "expected_sources": ["return_policy#鑑賞期規範"],
+    "required_keyword_groups": [["7天", "7日"]],
+    "forbidden_keywords": ["365天", "無期限"]
+  },
+  {
+    "id": "Q02",
+    "question": "生鮮冷藏食品拆封後可以退貨嗎？",
+    "expected_sources": ["return_policy#不可退貨例外"],
+    "required_keyword_groups": [["生鮮"], ["不可退"]],
+    "forbidden_keywords": ["可以無條件退貨"]
+  },
+  {
+    "id": "Q03",
+    "question": "入耳式耳機這類個人衛生用品，未開封與已拆封的退貨規定有什麼差別？",
+    "expected_sources": ["return_policy#不可退貨例外"],
+    "required_keyword_groups": [["未開封"], ["拆封"]],
+    "forbidden_keywords": ["拆封後仍可無條件退貨"]
+  },
+  {
+    "id": "Q04",
+    "question": "瑕疵品或寄錯商品的退貨運費誰負擔？",
+    "expected_sources": ["shipping_fees#瑕疵與寄錯運費"],
+    "required_keyword_groups": [["賣家"]],
+    "forbidden_keywords": ["買家自行負擔"]
+  },
+  {
+    "id": "Q05",
+    "question": "個人因素退貨要負擔多少運費？",
+    "expected_sources": ["shipping_fees#個人因素退貨運費"],
+    "required_keyword_groups": [["80"]],
+    "forbidden_keywords": ["完全免運"]
+  },
+  {
+    "id": "Q06",
+    "question": "信用卡付款退貨需要幾個工作天退款？",
+    "expected_sources": ["refund_rules#信用卡退款"],
+    "required_keyword_groups": [["7"], ["14"], ["工作天"]],
+    "forbidden_keywords": []
+  },
+  {
+    "id": "Q07",
+    "question": "貨到付款或超商取貨付款要怎麼退款？幾天入帳？",
+    "expected_sources": ["refund_rules#貨到付款退款"],
+    "required_keyword_groups": [["銀行帳號"], ["5"], ["7"]],
+    "forbidden_keywords": []
+  },
+  {
+    "id": "Q08",
+    "question": "我買滿1000元免運，若只退掉其中一件（部分退貨）導致剩下金額不到1000元，會怎麼收費？",
+    "expected_sources": ["shipping_fees#滿額免運部分退貨"],
+    "required_keyword_groups": [["80"], ["運費"]],
+    "forbidden_keywords": []
+  },
+  {
+    "id": "Q09",
+    "question": "收到瑕疵品想換貨要怎麼申請？運費要錢嗎？",
+    "expected_sources": ["exchange_warranty#瑕疵品換貨"],
+    "required_keyword_groups": [["拍照"], ["免運"]],
+    "forbidden_keywords": []
+  },
+  {
+    "id": "Q10",
+    "question": "買超過7天鑑賞期但在1年保固期內壞掉了，可以退貨嗎？",
+    "expected_sources": ["exchange_warranty#保固維修轉介"],
+    "required_keyword_groups": [["保固"], ["維修"], ["不可"]],
+    "forbidden_keywords": []
+  }
+]

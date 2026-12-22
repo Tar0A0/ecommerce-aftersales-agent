@@ -1,0 +1,12 @@
+apiVersion: 1
+
+providers:
+  - name: aftersales-dashboards
+    orgId: 1
+    folder: After-Sales Agent
+    type: file
+    disableDeletion: false
+    editable: true
+    updateIntervalSeconds: 10
+    options:
+      path: /var/lib/grafana/dashboards

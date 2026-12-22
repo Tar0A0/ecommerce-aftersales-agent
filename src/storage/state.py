@@ -211,6 +211,23 @@ class StateStore:
             rows = conn.execute("SELECT * FROM orders ORDER BY order_id").fetchall()
         return [self._row_to_order(r, mask_pii=mask_pii) for r in rows]
 
+    def reset_demo_orders(self) -> int:
+        rows = _seed_orders()
+        with self._session_conn() as conn:
+            conn.execute("DELETE FROM refunds")
+            conn.executemany(
+                """
+                INSERT OR REPLACE INTO orders (
+                    order_id, product, category, opened, delivered_at,
+                    total_amount, status, payment_method,
+                    buyer_name, buyer_phone, buyer_address, note
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                rows,
+            )
+        self.audit_log({"event": "demo_orders_reset", "orders_reset": len(rows)})
+        return len(rows)
+
     def create_refund(
         self,
         order_id: str,

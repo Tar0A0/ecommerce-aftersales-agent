@@ -23,6 +23,11 @@ def index() -> FileResponse:
     return FileResponse(STATIC_INDEX)
 
 
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon() -> Response:
+    return Response(status_code=204)
+
+
 @app.get("/health")
 def health() -> dict[str, Any]:
     return {
@@ -84,3 +89,9 @@ def list_orders() -> list[dict[str, Any]]:
 @app.get("/api/audit")
 def list_audit(limit: int = 50) -> list[dict[str, Any]]:
     return orchestrator.state_store.read_audit_logs(limit=limit)
+
+
+@app.post("/api/demo/reset")
+def reset_demo() -> dict[str, Any]:
+    count = orchestrator.state_store.reset_demo_orders()
+    return {"ok": True, "orders_reset": count}

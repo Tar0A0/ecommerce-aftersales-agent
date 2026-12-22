@@ -123,9 +123,9 @@ def build_server(host: str = "0.0.0.0", port: int = 8001) -> FastMCP:
                 action = "refund"
 
             refund_eta = (
-                "原卡刷退，約 7 至 14 個工作天"
+                "原卡刷退，約 7 至 14 個工作天。"
                 if payment_method == "credit_card"
-                else "貨到付款／超商取貨付款須提供銀行帳號匯款，約 5 至 7 個工作天"
+                else "貨到付款／超商取貨付款須提供銀行帳號匯款，約 5 至 7 個工作天。"
             )
             result = {
                 "eligible": True,

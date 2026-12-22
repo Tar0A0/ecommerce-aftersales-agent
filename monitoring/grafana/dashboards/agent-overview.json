@@ -34,8 +34,8 @@
       },
       "options": {
         "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
+          "displayMode": "list",
+          "placement": "right",
           "showLegend": true
         },
         "tooltip": {
@@ -228,8 +228,8 @@
       },
       "options": {
         "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
+          "displayMode": "list",
+          "placement": "right",
           "showLegend": true
         },
         "tooltip": {
@@ -275,8 +275,8 @@
       },
       "options": {
         "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
+          "displayMode": "list",
+          "placement": "right",
           "showLegend": true
         },
         "tooltip": {

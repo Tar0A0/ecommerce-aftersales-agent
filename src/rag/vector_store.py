@@ -20,7 +20,8 @@ _SYNONYMS: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"VIP|會員|免運次數", re.IGNORECASE), "VIP退貨優惠 2次 免運 80"),
     (re.compile(r"贈品|組合"), "組合商品與贈品 一併退回 原價扣抵"),
     (re.compile(r"生鮮|冷藏|食品|和牛"), "不可退貨例外 生鮮冷藏食品 拆封"),
-    (re.compile(r"信用卡|刷退|幾天"), "信用卡退款 原卡刷退 7至14 個工作天"),
+    (re.compile(r"信用卡|刷退"), "信用卡退款 原卡刷退 7至14 個工作天"),
+    (re.compile(r"鑑賞期|猶豫期|退貨條件|退款條件|退貨規定|退款規定|可以退|怎麼退"), "鑑賞期規範 7天 不可退貨例外 退貨申請期限 退款金額上限"),
     (re.compile(r"運費|誰付"), "個人因素退貨運費 80 瑕疵與寄錯運費"),
 )
 
@@ -162,7 +163,11 @@ class VectorStore:
         return vec / norm
 
     def search(
-        self, query: str, top_k: int = 3, expand_query: bool = True
+        self,
+        query: str,
+        top_k: int = 3,
+        expand_query: bool = True,
+        min_score: float = 0.08,
     ) -> list[Citation]:
         if not self.chunks or self._matrix.size == 0:
             return []
@@ -171,14 +176,19 @@ class VectorStore:
         scores = self._matrix @ q_vec
         k = max(1, min(top_k, len(self.chunks)))
         top_indices = np.argsort(scores)[::-1][:k]
+        if float(scores[int(top_indices[0])]) < min_score:
+            return []
         results: list[Citation] = []
         for idx in top_indices:
+            score = float(scores[int(idx)])
+            if results and score < 0.02:
+                continue
             chunk = self.chunks[int(idx)]
             results.append(
                 Citation(
                     doc_id=chunk.doc_id,
                     section=chunk.section,
-                    score=round(float(scores[int(idx)]), 4),
+                    score=round(score, 4),
                     excerpt=chunk.text,
                 )
             )

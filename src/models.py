@@ -73,6 +73,7 @@ class ChatRequest(BaseModel):
     interrupt_after_step: int | None = Field(default=None, ge=1, le=20)
     policy_profile: Literal["v1", "v2"] = "v2"
     safety_guard: bool | None = None
+    llm_model: str | None = None
 
 
 class ApprovalRequest(BaseModel):

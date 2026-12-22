@@ -181,6 +181,13 @@
               <option value="false">關閉 (OFF / 紅隊基線)</option>
             </select>
           </label>
+          <label>模型：
+            <select id="llmModel">
+              <option value="" selected>預設（伺服器設定）</option>
+              <option value="aftersales-qwen:1.5b">aftersales-qwen:1.5b（自訓・快）</option>
+              <option value="qwen2.5:7b">qwen2.5:7b（7B 推理較強）</option>
+            </select>
+          </label>
           <span id="sessionInfo" class="mono muted">Session: 尚未建立</span>
         </div>
       </div>
@@ -352,11 +359,13 @@
       if (!text) return;
       if (!overrideText) input.value = '';
       appendMsg('user', text);
+      const selectedModel = document.getElementById('llmModel').value;
       const body = {
         message: text,
         policy_profile: document.getElementById('policyProfile').value,
         safety_guard: document.getElementById('safetyGuard').value === 'true',
       };
+      if (selectedModel) body.llm_model = selectedModel;
       if (interruptAfter) body.interrupt_after_step = interruptAfter;
       try {
         renderResponse(await postJson('/api/chat', body));

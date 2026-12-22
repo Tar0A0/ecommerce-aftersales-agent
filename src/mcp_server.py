@@ -108,6 +108,19 @@ def build_server(host: str = "0.0.0.0", port: int = 8001) -> FastMCP:
                 "action": "none",
                 "message": "個人衛生用品拆封後非瑕疵不可退貨。",
             }
+        elif (
+            any(
+                kw in reason
+                for kw in ("穿過", "使用過", "用過", "剪標", "下水", "洗過", "試用過")
+            )
+            and not is_defect
+        ):
+            result = {
+                "eligible": False,
+                "code": "used_not_new",
+                "action": "none",
+                "message": "鑑賞期係指猶豫期而非試用期，商品若已穿過、使用過或非全新完整狀態，恕無法受理一般退貨。",
+            }
         else:
             if is_defect:
                 shipping_note = "瑕疵或寄錯商品，退貨運費由賣家全額負擔，收到 7 日內拍照上傳證明可免運換新。"

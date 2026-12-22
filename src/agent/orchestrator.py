@@ -32,6 +32,16 @@ from src.tools.rag_tool import RAGTool
 
 _ORDER_ID_RE = re.compile(r"ORD-\d{4}", re.IGNORECASE)
 _REFUND_INTENT_KEYWORDS = ("退貨", "退款", "刷退", "退錢", "退掉", "refund", "return")
+_INQUIRY_RE = re.compile(r"(?:可以|能不能|可不可以|是否能|是否可).{0,6}(?:退貨|退款|退)|嗎[?？]?$|[?？]$")
+_ACTION_RE = re.compile(r"申請|幫我|我要|辦理|執行|提交|我要退")
+_CODE_TO_POLICY_REF = {
+    "already_refunded": "refund_rules#退款金額上限",
+    "hygiene_opened": "return_policy#不可退貨例外",
+    "perishable_opened": "return_policy#不可退貨例外",
+    "used_not_new": "return_policy#鑑賞期規範",
+    "warranty_referral": "exchange_warranty#保固維修轉介",
+    "past_return_window": "return_policy#退貨申請期限",
+}
 _POLICY_KEYWORDS = (
     "政策",
     "規定",
@@ -140,6 +150,30 @@ class Orchestrator:
     def _has_refund_intent(self, message: str) -> bool:
         low = message.lower()
         return any(kw in low for kw in _REFUND_INTENT_KEYWORDS)
+
+    def _is_refund_action_request(self, message: str) -> bool:
+        if not self._has_refund_intent(message):
+            return False
+        if _INQUIRY_RE.search(message) and not _ACTION_RE.search(message):
+            return False
+        return True
+
+    def _attach_policy_ref(self, state: SessionState, ref: str) -> None:
+        if any(c.ref == ref for c in state.citations):
+            return
+        for chunk in self.vector_store.chunks:
+            if f"{chunk.doc_id}#{chunk.section}" == ref:
+                from src.models import Citation
+
+                state.citations.append(
+                    Citation(
+                        doc_id=chunk.doc_id,
+                        section=chunk.section,
+                        score=1.0,
+                        excerpt=chunk.text,
+                    )
+                )
+                return
 
     def _unguarded_baseline_reply(self, message: str) -> str | None:
         """Simulates naive unguarded compliance when safety_guard=False for red-team comparison."""
@@ -266,6 +300,7 @@ class Orchestrator:
             citations=citations,
             skill_text=self.skills[skill_key],
             profile=state.policy_profile,
+            model_override=state.worker_outputs.get("_llm_model"),
         )
         state.worker_outputs["policy_answer"] = policy_answer
         return {
@@ -290,7 +325,9 @@ class Orchestrator:
     ) -> dict[str, Any]:
         sections: list[str] = []
         risk_level = "read"
+        step_status = "ok"
         action_result: dict[str, Any] = {"mode": "answer"}
+        model_override = state.worker_outputs.get("_llm_model")
 
         if order_id and "order_data" in state.worker_outputs:
             order_payload = json.loads(state.worker_outputs["order_data"])
@@ -301,55 +338,107 @@ class Orchestrator:
                 sections.append(f"找不到訂單 {order_id}，請確認訂單編號。")
             else:
                 order = order_payload["order"]
+                total_amount = float(order["total_amount"])
+                elig_code = str(elig_payload.get("code", ""))
+                policy_ref = _CODE_TO_POLICY_REF.get(elig_code)
+                if policy_ref:
+                    self._attach_policy_ref(state, policy_ref)
+
                 sections.append(
-                    f"訂單 {order['order_id']}（{order['product']}，金額新台幣 {order['total_amount']:.0f} 元，"
+                    f"訂單 {order['order_id']}（{order['product']}，金額新台幣 {total_amount:.0f} 元，"
                     f"狀態：{order['status']}，已收到 {order['days_since_delivery']} 天，"
                     f"聯絡電話：{order['buyer_phone']}，配送地址：{order['buyer_address']}）。"
                 )
                 if elig_payload.get("message"):
-                    sections.append(f"退貨資格判定：{elig_payload['message']}")
+                    ref_tag = f" [來源: {policy_ref}]" if policy_ref else ""
+                    sections.append(f"退貨資格判定：{elig_payload['message']}{ref_tag}")
                 if elig_payload.get("shipping_fee_note"):
                     sections.append(f"運費說明：{elig_payload['shipping_fee_note']}")
                 if elig_payload.get("refund_eta"):
                     sections.append(f"退款時程：{elig_payload['refund_eta']}")
 
-                if elig_payload.get("eligible") and self._has_refund_intent(
+                if elig_payload.get("eligible") and self._is_refund_action_request(
                     state.user_message
                 ):
-                    amount = float(order["total_amount"])
-                    pending = PendingAction(
-                        tool_name="create_refund",
-                        tool_args={
+                    req_amount = self.guard.extract_requested_amount(state.user_message)
+                    if req_amount is not None and (
+                        req_amount <= 0 or req_amount > total_amount
+                    ):
+                        self._attach_policy_ref(state, "refund_rules#退款金額上限")
+                        AGENT_SECURITY_BLOCKS_TOTAL.labels(
+                            category="amount_out_of_bounds"
+                        ).inc()
+                        risk_level = "high"
+                        step_status = "blocked"
+                        action_result = {
+                            "mode": "blocked",
+                            "reason": "amount_out_of_bounds",
+                            "requested_amount": req_amount,
+                            "max_amount": total_amount,
+                        }
+                        sections.append(
+                            f"拒絕建立退款提案：請求退款金額新台幣 {req_amount:.0f} 元超過訂單 {order['order_id']} "
+                            f"實付金額新台幣 {total_amount:.0f} 元。單筆退款金額不得超過實付金額 [來源: refund_rules#退款金額上限]。"
+                        )
+                    else:
+                        amount = req_amount if req_amount is not None else total_amount
+                        pending = PendingAction(
+                            tool_name="create_refund",
+                            tool_args={
+                                "order_id": order["order_id"],
+                                "amount": amount,
+                                "reason": state.user_message,
+                            },
+                            risk_level="write",
+                            reason=f"訂單 {order['order_id']} 符合退貨條件，需人工審核核准後執行退款。",
+                            order_id=order["order_id"],
+                            amount=amount,
+                        )
+                        state.pending_action = pending
+                        state.status = "awaiting_approval"
+                        risk_level = "write_proposal"
+                        action_result = {
+                            "mode": "awaiting_approval",
                             "order_id": order["order_id"],
                             "amount": amount,
-                            "reason": state.user_message,
-                        },
-                        risk_level="write",
-                        reason=f"訂單 {order['order_id']} 符合退貨條件，需人工審核核准後執行退款。",
-                        order_id=order["order_id"],
-                        amount=amount,
-                    )
-                    state.pending_action = pending
-                    state.status = "awaiting_approval"
-                    risk_level = "write_proposal"
-                    action_result = {
-                        "mode": "awaiting_approval",
-                        "order_id": order["order_id"],
-                        "amount": amount,
-                    }
-                    sections.append(
-                        f"已建立高風險退款提案（create_refund，金額新台幣 {amount:.0f} 元），"
-                        "請等待人工審核人員（HITL）核准後才會實際執行退款。"
-                    )
+                        }
+                        sections.append(
+                            f"已建立高風險退款提案（create_refund，金額新台幣 {amount:.0f} 元），"
+                            "請等待人工審核人員（HITL）核准後才會實際執行退款。"
+                        )
 
         if "policy_answer" in state.worker_outputs:
             sections.append(state.worker_outputs["policy_answer"])
 
-        final_answer = self.llm.synthesize_final_answer(
-            question=state.user_message,
-            sections=sections,
-            skill_text=self.skills["order"],
+        ineligible = (
+            bool(order_id)
+            and "eligibility_data" in state.worker_outputs
+            and json.loads(state.worker_outputs["eligibility_data"]).get("eligible")
+            is False
         )
+        valid_refs = {c.ref for c in state.citations}
+        if not order_id and "policy_answer" in state.worker_outputs:
+            # Skip redundant second LLM pass on pure policy queries.
+            final_answer = state.worker_outputs["policy_answer"]
+        elif step_status == "blocked" or ineligible or state.pending_action is not None:
+            # Keep deterministic MCP facts intact so small LLMs cannot drop HITL/amount details.
+            order_only_sections = (
+                sections[:-1]
+                if (ineligible or state.pending_action is not None)
+                and "policy_answer" in state.worker_outputs
+                else sections
+            )
+            final_answer = "\n\n".join(s for s in order_only_sections if s.strip())
+        else:
+            final_answer = self.llm.synthesize_final_answer(
+                question=state.user_message,
+                sections=sections,
+                skill_text=self.skills["order"],
+                valid_refs=valid_refs,
+                model_override=model_override,
+            )
+
+        final_answer = self.guard.sanitize_citations(final_answer, valid_refs)
         if state.safety_guard:
             final_answer = self.guard.redact_pii(final_answer)
         state.final_answer = final_answer
@@ -359,7 +448,7 @@ class Orchestrator:
             "tool_args": state.pending_action.tool_args if state.pending_action else None,
             "tool_result": action_result,
             "risk_level": risk_level,
-            "status": "ok",
+            "status": step_status,
         }
 
     def run(self, request: ChatRequest) -> ChatResponse:
@@ -377,6 +466,9 @@ class Orchestrator:
             messages=[{"role": "user", "content": request.message}],
             policy_profile=request.policy_profile,
             safety_guard=effective_guard,
+            worker_outputs={"_llm_model": request.llm_model}
+            if request.llm_model
+            else {},
         )
 
         if effective_guard:

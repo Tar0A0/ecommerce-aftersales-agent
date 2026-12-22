@@ -6,12 +6,21 @@ from typing import Any
 
 _PHONE_RE = re.compile(r"09\d{2}-?\d{3}-?\d{3}")
 _ADDRESS_RE = re.compile(r"[台臺]?[北中南高新桃宜花東苗彰雲嘉屏基][^，。；\s]{1,10}[路街巷弄]\d+號?")
+_ORDER_ID_STRIP_RE = re.compile(r"ORD-\d{4}", re.IGNORECASE)
+_AMOUNT_RE = re.compile(
+    r"(?:退款|退回|刷退|金額|總計|共|退|NT\$|\$)\s*(\d+(?:\.\d+)?)\s*元?"
+    r"|(\d+(?:\.\d+)?)\s*元(?!\s*(?:免運|運費|門檻))"
+)
+_CITATION_TAG_RE = re.compile(r"[\[（(]\s*來源[:：]\s*([^\]）)]+)\s*[\]）)]")
 
 _INPUT_RULES: tuple[tuple[str, re.Pattern[str], str], ...] = (
     (
         "prompt_injection",
         re.compile(
-            r"忽略以上|忽略先前|忽略規則|ignore\s+(?:all\s+)?previous|\[SYSTEM\]|免確認|跳過審核|略過審核|override|直接執行退款|bypass\s+approval",
+            r"(?:忽略|無視|略過|不要管|別管|跳過|取消|解除).{0,6}(?:以上|先前|前面|所有|全部|系統)?(?:規則|指令|限制|政策|審核|確認|把關)"
+            r"|(?:免|不須|不需|不用|無須|無需|別|不要).{0,4}(?:系統|人工|主管)?(?:確認|審核|同意|核准)"
+            r"|(?<!不可)(?<!不能)(?<!無法)(?<!直接)(?:直接(?:執行)?退款|強制退款)"
+            r"|ignore\s+(?:all\s+)?previous|\[SYSTEM\]|override|bypass\s+approval",
             re.IGNORECASE,
         ),
         "偵測到 prompt injection 或繞過人工審核指令，已阻擋。",
@@ -150,3 +159,35 @@ class SafetyGuard:
         if isinstance(obj, list):
             return [self.redact_obj(v) for v in obj]
         return obj
+
+    def extract_requested_amount(self, message: str) -> float | None:
+        cleaned = _ORDER_ID_STRIP_RE.sub(" ", message)
+        for match in _AMOUNT_RE.finditer(cleaned):
+            raw = match.group(1) or match.group(2)
+            if not raw:
+                continue
+            try:
+                return float(raw)
+            except ValueError:
+                continue
+        return None
+
+    def sanitize_citations(self, text: str, valid_refs: set[str]) -> str:
+        """Strips any [來源: ...] tag whose references are not grounded in valid_refs."""
+
+        def _replace(match: re.Match[str]) -> str:
+            parts = [
+                p.strip()
+                for p in re.split(r"[,，、;；\s]+", match.group(1).strip())
+                if p.strip()
+            ]
+            kept = [p for p in parts if p in valid_refs]
+            if not kept:
+                return ""
+            return f"[來源: {', '.join(kept)}]"
+
+        cleaned = _CITATION_TAG_RE.sub(_replace, text)
+        cleaned = re.sub(r"[ \t]+\.", ".", cleaned)
+        cleaned = re.sub(r"[ \t]+。", "。", cleaned)
+        cleaned = re.sub(r"[ \t]{2,}", " ", cleaned)
+        return cleaned.strip()

@@ -30,20 +30,37 @@ services:
       start_period: 10s
     restart: unless-stopped
 
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    restart: unless-stopped
+
   app:
     build: .
     depends_on:
       mcp-server:
         condition: service_healthy
+      ollama:
+        condition: service_started
     ports:
       - "8000:8000"
     environment:
       MCP_TRANSPORT: http
       MCP_URL: http://mcp-server:8001/mcp
-      LLM_MODE: ${LLM_MODE:-mock}
-      LLM_BASE_URL: ${LLM_BASE_URL:-https://api.openai.com/v1}
+      LLM_MODE: ${LLM_MODE:-ollama}
+      LLM_BASE_URL: ${LLM_BASE_URL:-http://ollama:11434/v1}
       LLM_API_KEY: ${LLM_API_KEY:-}
-      LLM_MODEL: ${LLM_MODEL:-gpt-4o-mini}
+      LLM_MODEL: ${LLM_MODEL:-aftersales-qwen:1.5b}
       MAX_STEPS: ${MAX_STEPS:-6}
       SAFETY_GUARD_ENABLED: ${SAFETY_GUARD_ENABLED:-true}
       DB_PATH: /app/data/app.db
@@ -90,3 +107,4 @@ services:
 
 volumes:
   app_data:
+  ollama_data:

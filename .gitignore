@@ -10,3 +10,6 @@ data/*.jsonl
 data/*.npz
 eval/results/
 security/results/
+training/output/
+training/hf_cache/
+training/results/

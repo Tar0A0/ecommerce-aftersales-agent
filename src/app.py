@@ -33,6 +33,7 @@ def health() -> dict[str, Any]:
     return {
         "status": "ok",
         "llm_mode": settings.llm_mode,
+        "llm_model": settings.llm_model,
         "mcp_transport": settings.mcp_transport,
         "safety_guard_enabled": settings.safety_guard_enabled,
     }

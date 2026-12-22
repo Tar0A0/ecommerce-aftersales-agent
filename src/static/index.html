@@ -250,7 +250,8 @@
         const hb = document.getElementById('healthBadge');
         hb.textContent = data.status === 'ok' ? '服務正常' : '異常';
         hb.className = 'badge ' + (data.status === 'ok' ? 'ok' : 'danger');
-        document.getElementById('llmBadge').textContent = `LLM: ${data.llm_mode} | MCP: ${data.mcp_transport}`;
+        const llmLabel = data.llm_mode === 'mock' ? 'mock' : `${data.llm_mode} (${data.llm_model || '-'})`;
+        document.getElementById('llmBadge').textContent = `LLM: ${llmLabel} | MCP: ${data.mcp_transport}`;
       } catch {
         const hb = document.getElementById('healthBadge');
         hb.textContent = '連線失敗';

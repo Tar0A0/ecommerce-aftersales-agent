@@ -55,6 +55,7 @@ class SessionState(BaseModel):
     user_message: str
     step_count: int = 0
     max_steps: int = 6
+    running_action: str | None = None
     messages: list[dict[str, Any]] = Field(default_factory=list)
     trace: list[TraceStep] = Field(default_factory=list)
     citations: list[Citation] = Field(default_factory=list)

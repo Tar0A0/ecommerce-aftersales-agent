@@ -342,6 +342,9 @@ class StateStore:
                     "user_message": data.get("user_message", ""),
                     "step_count": data.get("step_count", 0),
                     "policy_profile": data.get("policy_profile", "v2"),
+                    "blocked": any(
+                        t.get("status") == "blocked" for t in data.get("trace", [])
+                    ),
                 }
             )
         return items

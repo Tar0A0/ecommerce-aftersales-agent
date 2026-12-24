@@ -3,6 +3,8 @@ from __future__ import annotations
 from dataclasses import replace
 from pathlib import Path
 
+import pytest
+
 from src.agent.orchestrator import Orchestrator
 from src.config import BASE_DIR, Settings
 from src.models import ApprovalRequest, ChatRequest
@@ -144,6 +146,26 @@ def test_create_refund_trust_boundary_rejections(tmp_path: Path) -> None:
         },
     )
     assert res_dup.get("error") or res_dup.get("ok") is False or res_dup.get("success") is False
+
+
+def test_model_timeout_still_gives_a_readable_reply(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _, _, _, orchestrator = _make_env(tmp_path)
+    prompts: list[str] = []
+
+    def timed_out(_system: str, user: str, **_: object) -> str:
+        prompts.append(user)
+        raise TimeoutError
+
+    orchestrator.llm.use_openai = True
+    monkeypatch.setattr(orchestrator.llm, "_chat_completion", timed_out)
+    resp = orchestrator.run(ChatRequest(message="ORD-1001 目前狀態如何？"))
+
+    # The model gets the line it was fine-tuned on; the customer never sees that raw line.
+    assert "狀態：delivered，已收到 3 天" in prompts[-1]
+    assert "已送達，收到商品 3 天" in resp.answer
+    assert "delivered" not in resp.answer
 
 
 def test_max_steps_enforcement(tmp_path: Path) -> None:

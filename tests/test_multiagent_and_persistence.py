@@ -3,6 +3,8 @@ from __future__ import annotations
 from dataclasses import replace
 from pathlib import Path
 
+import pytest
+
 from src.agent.orchestrator import Orchestrator
 from src.config import BASE_DIR, Settings
 from src.models import ApprovalRequest, ChatRequest
@@ -78,6 +80,23 @@ def test_interrupt_and_resume_across_fresh_instances(tmp_path: Path) -> None:
     assert resumed.status == "awaiting_approval"
     assert resumed.pending_action is not None
     assert resumed.pending_action.order_id == "ORD-1001"
+
+
+def test_step_that_raises_leaves_a_failed_checkpoint(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _, store, orch = _build_orchestrator(tmp_path)
+
+    def mcp_down(*_: object) -> None:
+        raise ConnectionError("mcp-server is down")
+
+    monkeypatch.setattr(orch.mcp_client, "call_tool", mcp_down)
+    with pytest.raises(ConnectionError):
+        orch.run(ChatRequest(message="ORD-1001 目前狀態如何？", session_id="SES-DOWN"))
+
+    saved = store.load_session("SES-DOWN")
+    assert saved is not None
+    assert (saved.status, saved.running_action) == ("failed", "mcp_get_order")
 
 
 def test_awaiting_approval_survives_instance_reload(tmp_path: Path) -> None:

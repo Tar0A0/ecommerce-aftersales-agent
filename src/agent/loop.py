@@ -30,9 +30,18 @@ def run_agent_loop(
             return state
 
         role, action, risk_level, handler = spec
+        state.running_action = action
+        state_store.save_session(state)
         start = time.perf_counter()
-        outcome = handler(state)
+        try:
+            outcome = handler(state)
+        except Exception:
+            # Left as "running", the case would look in progress forever and /resume would refuse it.
+            state.status = "failed"
+            state_store.save_session(state)
+            raise
         elapsed = time.perf_counter() - start
+        state.running_action = None
         AGENT_STEP_DURATION_SECONDS.labels(role=role).observe(elapsed)
 
         state.step_count += 1

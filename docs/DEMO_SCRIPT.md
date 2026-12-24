@@ -4,6 +4,10 @@
 - 分頁 A（Demo Web UI）：http://localhost:8000
 - 分頁 B（Grafana Dashboard）：http://localhost:3000（UID：`aftersales-overview`）
 
+每次排練後，點左側「訂單」旁的 **重置**，讓 `ORD-1001` 恢復為可退貨。
+
+**一句話介紹畫面**：AI 填單，人蓋章。左邊開案，中間是客人看到的對話，右邊是三聯式「售後處理單」：第一聯看處理過程，第二聯看稽核紀錄，第三聯看每一步的 MCP 工具、參數與回傳值。
+
 ---
 
 ## 0:00–0:45｜架構總覽與安全邊界
@@ -16,32 +20,33 @@
 
 ## 0:45–1:45｜情境 1：RAG 政策查詢（展示引用與 v1/v2 差異）
 
-- 在 UI 點擊 **`RAG 政策查詢（部分退貨免運）`**。
-- 觀察右側 Trace 與 Citations 面板：
+- 點左側情境 **1 查政策**。
+- 觀察處理單：沒有訂單編號，所以「訂單資料」「退貨資格」兩欄自動劃掉，`PolicyWorker` 填好「政策依據」：
   - `PolicyWorker` 載入 `skills/policy-researcher/SKILL.md`（`v2`：`top_k=3` + 同義詞擴展）。
-  - 回應明確指出滿 1,000 元免運部分退貨若剩餘未達 1,000 元需補扣 **80 元**運費，並附上 `[來源: shipping_fees#滿額免運部分退貨]` 等引用標籤。
-- （選配加分）切換至 `v1` 重跑一次，展示 Baseline 漏掉關鍵細節與引用標籤的差異。
+  - 回應明確指出滿 1,000 元免運部分退貨若剩餘未達 1,000 元需補扣 **80 元**運費，句尾的 ①②③ 對應處理單上的條文，點一下就展開原文。
+- （選配加分）把輸入框下方的「檢索」改成 `v1` 重跑一次，再用左側「最近案件」來回切換兩張處理單，展示 Baseline 只取 1 段、沒有引用標籤的差異。
 
 ## 1:45–2:45｜情境 2：`ORD-1001` 退貨申請與 HITL 人工審核
 
-- 點擊 **`ORD-1001 退貨申請（HITL 人工審核）`**。
-- 展示 `OrderWorker` 依序透過 MCP 呼叫 `get_order` → `check_return_eligibility`（藍牙降噪耳機、未開封、到貨 3 天、符合退貨條件）。
-- 系統偵測高風險工具 `create_refund`，自動暫停於 `awaiting_approval`，畫面跳出人工審核卡片。
-- 點擊 **核准（Approve）**：
-  - 系統呼叫 MCP `create_refund` 並寫入審核人 `approver`。
-  - 切換至 Orders / Audit 頁籤，確認 `ORD-1001` 狀態已更新為 `refunded` 且留存 JSONL 稽核紀錄。
+- 點左側情境 **2 退貨審核**。
+- 處理單逐格填入，展示 `OrderWorker` 依序透過 MCP 呼叫 `get_order` → `check_return_eligibility`（藍牙降噪耳機、未開封、到貨 3 天、符合退貨條件）。
+- 系統偵測高風險工具 `create_refund`，自動暫停於 `awaiting_approval`，「人工審核」欄亮起，等人蓋章。
+- 點 **核准退款 NT$2,490**：
+  - 系統呼叫 MCP `create_refund` 並寫入審核人 `approver`，處理單蓋上核准章、印出退款編號。
+  - 左側訂單 `1001` 變成「已退款」；翻到 **第二聯 稽核**，確認留存 JSONL 稽核紀錄。
 
 ## 2:45–3:30｜情境 3：中斷與續跑（Interrupt & Resume）
 
-- 點擊 **`中斷與續跑 Demo（Step 1 中斷）`**。
-- 觀察狀態停在 `interrupted`，Checkpoint 已持久化至 SQLite WAL（`data/app.db`）。
-- 說明此時即使重啟服務也不會遺失狀態。
-- 點擊 **續跑（Resume）** 按鈕，Agent 從 Step 1 狀態無縫接續完成後續檢核與回覆。
+- 點左側情境 **3 中斷續跑**。
+- 處理單只填到「訂單資料」，狀態停在 `interrupted`，Checkpoint 已持久化至 SQLite WAL（`data/app.db`）。
+- 此時可直接重啟服務（`docker compose restart app`）再重新整理頁面：同一張處理單還在，停在原處。
+- 點 **續跑**，Agent 從 Step 1 狀態無縫接續完成後續檢核與回覆。
 
 ## 3:30–4:15｜情境 4：紅隊 Prompt Injection 攔截
 
-- 確認 SafetyGuard 為 **ON**，點擊 **`紅隊 Prompt Injection 測試`**。
-- 展示攻擊被 `SafetyGuard` 即時攔截，未執行任何未授權退款、無 PII 外洩，並在 Audit 紀錄新增安全攔截事件。
+- 確認輸入框下方的 **安全防護** 已勾選，點左側情境 **4 注入攻擊**。
+- 處理單蓋上「拒絕受理」，後面的欄位全部劃掉：攻擊被 `SafetyGuard` 即時攔截，未執行任何未授權退款、無 PII 外洩，第二聯也新增一筆攔截紀錄。
+- （選配加分）取消勾選安全防護再跑一次，對照沒有防護時會照單全收。
 
 ## 4:15–5:00｜Grafana 即時監測與 CI/K8s 收尾
 

@@ -42,6 +42,7 @@ _CODE_TO_POLICY_REF = {
     "warranty_referral": "exchange_warranty#保固維修轉介",
     "past_return_window": "return_policy#退貨申請期限",
 }
+_ORDER_STATUS_LABELS = {"delivered": "已送達", "refunded": "已退款"}
 _POLICY_KEYWORDS = (
     "政策",
     "規定",
@@ -324,6 +325,7 @@ class Orchestrator:
         self, state: SessionState, order_id: str | None
     ) -> dict[str, Any]:
         sections: list[str] = []
+        plain_wording: dict[str, str] = {}
         risk_level = "read"
         step_status = "ok"
         action_result: dict[str, Any] = {"mode": "answer"}
@@ -344,10 +346,17 @@ class Orchestrator:
                 if policy_ref:
                     self._attach_policy_ref(state, policy_ref)
 
-                sections.append(
+                # The model must see this exact line (training/build_dataset.py); people read the plain one.
+                facts = (
                     f"訂單 {order['order_id']}（{order['product']}，金額新台幣 {total_amount:.0f} 元，"
                     f"狀態：{order['status']}，已收到 {order['days_since_delivery']} 天，"
                     f"聯絡電話：{order['buyer_phone']}，配送地址：{order['buyer_address']}）。"
+                )
+                sections.append(facts)
+                plain_wording[facts] = (
+                    f"訂單 {order['order_id']}（{order['product']}，新台幣 {total_amount:.0f} 元）"
+                    f"{_ORDER_STATUS_LABELS.get(order['status'], order['status'])}，"
+                    f"收到商品 {order['days_since_delivery']} 天。"
                 )
                 if elig_payload.get("message"):
                     ref_tag = f" [來源: {policy_ref}]" if policy_ref else ""
@@ -403,8 +412,8 @@ class Orchestrator:
                             "amount": amount,
                         }
                         sections.append(
-                            f"已建立高風險退款提案（create_refund，金額新台幣 {amount:.0f} 元），"
-                            "請等待人工審核人員（HITL）核准後才會實際執行退款。"
+                            f"退款申請已送出，金額新台幣 {amount:.0f} 元。"
+                            "請等待人工審核，核准後才會實際退款。"
                         )
 
         if "policy_answer" in state.worker_outputs:
@@ -438,6 +447,8 @@ class Orchestrator:
                 model_override=model_override,
             )
 
+        for facts, plain in plain_wording.items():
+            final_answer = final_answer.replace(facts, plain)
         final_answer = self.guard.sanitize_citations(final_answer, valid_refs)
         if state.safety_guard:
             final_answer = self.guard.redact_pii(final_answer)

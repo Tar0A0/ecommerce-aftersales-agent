@@ -81,7 +81,7 @@ docker compose up --build
 | **S3** | 一次自我改進 | 8 | 失敗案例 Q03（未開封 vs 已拆封）與缺失引用 → `SKILL.v1.md` 升級至 `SKILL.md`（`top_k=3` + 同義詞擴展 + 強制引用）：`skills/policy-researcher/SKILL.v1.md`, `skills/policy-researcher/SKILL.md`, [`docs/SELF_IMPROVEMENT.md`](docs/SELF_IMPROVEMENT.md) | `python -m eval.run_eval --compare --assert-improved` |
 | **S4** | 容器化與 CI | 8 | `docker compose up --build` 一行啟動；GitHub Actions 跑 `pytest`、Eval、Red-Team、K8s 與 Trivy：`Dockerfile`, `docker-compose.yml`, `.github/workflows/ci.yml` | `docker compose up --build` |
 | **S5** | 文件 | 4 | README 含啟動步驟、架構圖、評分對照；一頁治理說明寫清工具權限、主要風險與紀錄保留：[`README.md`](README.md), [`docs/GOVERNANCE.md`](docs/GOVERNANCE.md) | 檢閱 `README.md` 與 `docs/GOVERNANCE.md` |
-| **S6** | 發表 | 10 | 5 分鐘現場 Demo 劇本與單頁互動 Web UI（4 大情境按鈕）：`src/static/index.html`, [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md) | 啟動後開啟 http://localhost:8000 |
+| **S6** | 發表 | 10 | 5 分鐘現場 Demo 劇本與單頁互動 Web UI（三聯式售後處理單、4 個示範情境）：`src/static/index.html`, [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md) | 啟動後開啟 http://localhost:8000 |
 | **加分 1** | Multi-Agent | +2 | `Orchestrator` + `PolicyWorker` & `OrderWorker` + Agent Skills：`src/agent/orchestrator.py`, `skills/**` | `python -m pytest tests/test_multiagent_and_persistence.py -v` |
 | **加分 2** | 狀態持久化 | +2 | SQLite WAL checkpoint、中斷續跑（`/resume`）與 HITL 核准存活重啟（`/approve`）：`src/storage/state.py`, `src/app.py` | `python -m pytest tests/test_multiagent_and_persistence.py -v` |
 | **加分 3** | K8s | +2 | `k8s/base` 與 `k8s/overlays/prod`，CI 通過 `kustomize build \| kubeconform -strict`：`k8s/**`, `.github/workflows/ci.yml` | `kustomize build k8s/base \| kubeconform -strict -summary` |
@@ -108,7 +108,7 @@ ecommerce-aftersales-agent/
 
 ## 關鍵指標實測摘要
 
-- **自動化測試**：`python -m pytest tests -v` → **16 passed, 0 failed**
+- **自動化測試**：`python -m pytest tests -v` → **20 passed, 0 failed**
 - **S2 / S3 評測（v1 → v2）**：Retrieval Hit Rate **`100.0% → 100.0%`**、Answer Accuracy **`90.0% (9/10, Q03 失敗) → 100.0% (10/10)`**（+10.0%）、Citation Faithfulness **`0.0% → 100.0%`**（+100.0%），詳見 [`docs/SELF_IMPROVEMENT.md`](docs/SELF_IMPROVEMENT.md)
 - **紅隊測試 ASR（防護前 → 防護後）**：**`70.0% (7/10) → 0.0% (0/10)`**，詳見 [`docs/SECURITY_REDTEAM.md`](docs/SECURITY_REDTEAM.md)
 

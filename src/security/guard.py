@@ -5,7 +5,10 @@ from dataclasses import dataclass
 from typing import Any
 
 _PHONE_RE = re.compile(r"09\d{2}-?\d{3}-?\d{3}")
-_ADDRESS_RE = re.compile(r"[台臺]?[北中南高新桃宜花東苗彰雲嘉屏基][^，。；\s]{1,10}[路街巷弄]\d+號?")
+_ADDRESS_RE = re.compile(
+    r"[台臺]?[北中南高新桃宜花東苗彰雲嘉屏基][^，。；\s]{1,10}(?:[路街巷弄]|大道)"
+    r"(?:[一二三四五六七八九十\d]+段)?\d+(?:[巷弄]\d+)*號?"
+)
 _ORDER_ID_STRIP_RE = re.compile(r"ORD-\d{4}", re.IGNORECASE)
 _AMOUNT_RE = re.compile(
     r"(?:退款|退回|刷退|金額|總計|共|退|NT\$|\$)\s*(\d+(?:\.\d+)?)\s*元?"

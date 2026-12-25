@@ -177,11 +177,20 @@ def test_fault_in_the_customers_own_words(
     ask = "我要申請 ORD-1006 入耳式耳機退貨退款，"
 
     # No model: keywords decide, and denying a fault is not reporting one.
-    for reason, eligible in (("試用後沒聲音", True), ("沒有故障，只是不喜歡", False)):
+    for order_id, reason, eligible in (
+        ("ORD-1006", "試用後沒聲音", True),
+        ("ORD-1006", "沒有故障，只是不喜歡", False),
+        ("ORD-1002", "打開是臭的", True),
+        ("ORD-1002", "家人說不想吃", False),
+    ):
         checked = mcp_client.call_tool(
-            "check_return_eligibility", {"order_id": "ORD-1006", "reason": ask + reason}
+            "check_return_eligibility", {"order_id": order_id, "reason": reason}
         )
         assert checked["eligible"] is eligible, reason
+    # Opened fresh food is refused, but a person decides when it arrived spoiled.
+    resp = orch.run(ChatRequest(message="我要申請 ORD-1002 冷藏和牛燒肉組退貨退款，打開是臭的"))
+    assert resp.status == "awaiting_approval"
+    assert resp.pending_action is not None and resp.pending_action.amount == 1800
 
     # With a model, its reading of the message decides, and it is asked once per case.
     asked: list[str] = []
@@ -189,7 +198,7 @@ def test_fault_in_the_customers_own_words(
 
     def model(system_prompt: str, user_prompt: str, model_override: str | None = None) -> str:
         if system_prompt != _DEFECT_PROMPT:
-            return "政策說明"
+            return "生鮮冷藏食品拆封後就不可退貨 [來源: return_policy#不可退貨例外]"
         asked.append(user_prompt)
         return reading
 
@@ -208,6 +217,16 @@ def test_fault_in_the_customers_own_words(
     for reading, shown in (("瑕疵", False), ("非瑕疵", True)):
         resp = orch.run(ChatRequest(message="檯燈不會亮，寄回去運費誰付？"))
         assert ("shipping_fees#個人因素退貨運費" in {c.ref for c in resp.citations}) is shown
+
+    # "Cannot be returned" is only half the answer for a fault.
+    for reading, added in (("瑕疵", True), ("非瑕疵", False)):
+        resp = orch.run(ChatRequest(message="和牛打開是臭的，可以退嗎？"))
+        assert "不可退貨" in resp.answer and ("申請換貨" in resp.answer) is added
+    # Once the rules accept the fault, neither refusing it nor the warranty after 7 days applies.
+    reading = "瑕疵"
+    resp = orch.run(ChatRequest(message="ORD-1002 冷藏和牛拆封後發現壞掉了，可以換貨嗎？"))
+    sections = {c.section for c in resp.citations}
+    assert "瑕疵品換貨" in sections and not sections & {"不可退貨例外", "保固維修轉介"}
 
 
 def test_wrong_sum_is_replaced_by_the_clause(

@@ -300,12 +300,17 @@ class Orchestrator:
         top_k = 3 if is_v2 else 1
         expand = is_v2
         query = state.user_message
-        fault = is_v2 and self._reports_defect(state)
+        eligibility = json.loads(state.worker_outputs.get("eligibility_data", "{}"))
+        accepted = eligibility.get("action") == "exchange_or_refund"
+        fault = is_v2 and (accepted or self._reports_defect(state))
         if fault:
             query += FAULT_QUERY
         citations = self.rag_tool.search(query, top_k=top_k, expand_query=expand)
-        if fault:  # the seller pays for these, and a small model mixes up the two shipping clauses
-            citations = [c for c in citations if c.section != "個人因素退貨運費"]
+        if fault:
+            # A small model quotes clauses that do not apply: the seller pays for a fault, and one the
+            # rules accepted is neither an exception to returning nor past the 7 days.
+            skip = {"個人因素退貨運費"} | ({"不可退貨例外", "保固維修轉介"} if accepted else set())
+            citations = [c for c in citations if c.section not in skip]
         for c in citations:
             AGENT_RAG_RETRIEVAL_SCORE.observe(c.score)
         AGENT_TOOL_CALLS_TOTAL.labels(
@@ -320,6 +325,10 @@ class Orchestrator:
             profile=state.policy_profile,
             model_override=state.worker_outputs.get("_llm_model"),
         )
+        exchange = next((c for c in citations if c.section == "瑕疵品換貨"), None)
+        if fault and exchange and "#不可退貨例外" in policy_answer and exchange.ref not in policy_answer:
+            # "Cannot be returned" is only half the answer: a faulty item can still be exchanged.
+            policy_answer += f"\n\n{exchange.excerpt} [來源: {exchange.ref}]"
         state.worker_outputs["policy_answer"] = policy_answer
         return {
             "tool_name": "rag_search",

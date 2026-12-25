@@ -14,7 +14,8 @@ from src.storage.state import StateStore
 
 
 _DEFECT_RE = re.compile(
-    r"(?<![沒無非])(?<!沒有)(?<!任何)(?:瑕疵|故障|壞掉|破損|寄錯|異常)"
+    r"(?<![沒無非])(?<!沒有)(?<!任何)"
+    r"(?:瑕疵|故障|壞[掉了的]|破損|寄錯|異常|臭|餿|[發長]霉|變質|腐[敗爛]|發酸)"
     r"|沒有?聲音|沒有?反應|不能用|開不了機|無法開機|充不了?[進電]|不會[動亮響]"
 )
 
@@ -102,7 +103,7 @@ def build_server(host: str = "0.0.0.0", port: int = 8001) -> FastMCP:
                     "action": "none",
                     "message": f"訂單 {order['order_id']} 已收到 {days} 天，超過 7 天鑑賞期，無法申請一般退貨。",
                 }
-        elif category == "perishable" and is_opened:
+        elif category == "perishable" and is_opened and not is_defect:
             result = {
                 "eligible": False,
                 "code": "perishable_opened",

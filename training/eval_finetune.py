@@ -1,11 +1,13 @@
+"""Compares two Ollama models on the official questions and on three exams kept out of training."""
+
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 import tempfile
 import time
 from dataclasses import replace
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -13,131 +15,94 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from eval.run_eval import evaluate_case, load_dataset
+from eval.run_eval import DATASET_PATH, evaluate_case
 from src.agent.orchestrator import Orchestrator
 from src.config import Settings
 from src.models import ChatRequest
-from src.rag.vector_store import VectorStore
-from src.storage.state import StateStore
 
-RESULTS_PATH = Path(__file__).resolve().parent / "results" / "finetune_benchmark.json"
+DATA_DIR = Path(__file__).resolve().parent / "data"
+RESULTS_DIR = Path(__file__).resolve().parent / "results"
+EXAMS = {
+    "official": DATASET_PATH,
+    "colloquial": DATA_DIR / "exam_colloquial.json",
+    "numbers": DATA_DIR / "check_numbers.json",
+    "blind": DATA_DIR / "exam_blind.json",
+}
 
 
-def evaluate_model(
-    model_name: str,
-    base_url: str = "http://127.0.0.1:11434/v1",
-    dataset: list[dict[str, Any]] | None = None,
-) -> dict[str, Any]:
-    if dataset is None:
-        dataset = load_dataset()
+def _run_exam(orch: Orchestrator, exam: Any) -> dict[str, Any]:
+    questions = exam if isinstance(exam, list) else exam["policy"]
+    cases: list[dict[str, Any]] = []
+    for item in questions:
+        t0 = time.perf_counter()
+        resp = orch.run(ChatRequest(message=item["question"], policy_profile="v2", safety_guard=True))
+        latency_ms = round((time.perf_counter() - t0) * 1000.0, 1)
+        graded = evaluate_case(item, resp.answer, [c.ref for c in resp.citations])
+        cases.append({**graded, "latency_ms": latency_ms})
 
-    case_results: list[dict[str, Any]] = []
-    latencies: list[float] = []
+    # A question only counts where it has something to check against.
+    worded = [c for c, q in zip(cases, questions) if q["required_keyword_groups"]]
+    sourced = [c for c in cases if c["expected_sources"]]
+    scores = {
+        "找到正確條款": [c["retrieval_hit"] for c in sourced],
+        "答案正確": [c["accurate"] for c in worded],
+        "引用正確": [c["faithful"] for c in sourced],
+    }
+    readings: dict[str, bool | None] = {}
+    if isinstance(exam, dict):
+        readings = {m: orch.llm.reports_defect(m) for m in exam["defect"] + exam["not_defect"]}
+        scores["認出商品有問題"] = [readings[m] is True for m in exam["defect"]]
+        scores["不誤判正常商品"] = [readings[m] is False for m in exam["not_defect"]]
+    return {
+        "scores": {k: [sum(v), len(v)] for k, v in scores.items() if v},
+        "avg_latency_ms": round(sum(c["latency_ms"] for c in cases) / len(cases), 1),
+        "cases": cases,
+        "defect_readings": readings,
+    }
 
-    with tempfile.TemporaryDirectory(
-        prefix="ft_eval_", ignore_cleanup_errors=True
-    ) as tmp_dir:
-        tmp = Path(tmp_dir)
+
+def evaluate_model(model_name: str, base_url: str, exams: list[str]) -> dict[str, Any]:
+    with tempfile.TemporaryDirectory(prefix="ft_eval_", ignore_cleanup_errors=True) as tmp:
         settings = replace(
             Settings.from_env(),
             llm_mode="ollama",
             llm_base_url=base_url,
             llm_api_key="",
             llm_model=model_name,
-            db_path=tmp / "eval.db",
-            audit_log_path=tmp / "audit.jsonl",
-            policies_dir=REPO_ROOT / "data" / "policies",
-            skills_dir=REPO_ROOT / "skills",
-            safety_guard_enabled=True,
+            db_path=Path(tmp) / "eval.db",
+            audit_log_path=Path(tmp) / "audit.jsonl",
         )
-        store = StateStore(settings.db_path, settings.audit_log_path)
-        vector_store = VectorStore(settings.policies_dir)
-        orchestrator = Orchestrator(
-            settings=settings,
-            state_store=store,
-            vector_store=vector_store,
-        )
-
-        # Warm-up one short call so cold-start load time does not skew per-case latency.
-        orchestrator.llm._chat_completion("你是客服。", "請回「ok」。")
-
-        for item in dataset:
-            t0 = time.perf_counter()
-            resp = orchestrator.run(
-                ChatRequest(
-                    message=item["question"],
-                    policy_profile="v2",
-                    safety_guard=True,
-                )
-            )
-            elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 1)
-            latencies.append(elapsed_ms)
-
-            retrieved_refs = [c.ref for c in resp.citations]
-            graded = evaluate_case(item, resp.answer, retrieved_refs)
-            case_results.append({**graded, "latency_ms": elapsed_ms})
-
-    n = len(case_results) or 1
-    return {
-        "model": model_name,
-        "total_cases": len(case_results),
-        "retrieval_hit_rate": round(
-            sum(1 for c in case_results if c["retrieval_hit"]) / n, 4
-        ),
-        "accuracy": round(sum(1 for c in case_results if c["accurate"]) / n, 4),
-        "citation_faithfulness": round(
-            sum(1 for c in case_results if c["faithful"]) / n, 4
-        ),
-        "avg_latency_ms": round(sum(latencies) / n, 1),
-        "cases": case_results,
-    }
-
-
-def _print_table(before: dict[str, Any], after: dict[str, Any]) -> None:
-    print(f"\n| 指標 | Base (`{before['model']}`) | Fine-tuned (`{after['model']}`) | 差異 |")
-    print("| :--- | :---: | :---: | :---: |")
-    for key, label in (
-        ("retrieval_hit_rate", "Retrieval Hit Rate"),
-        ("accuracy", "Answer Accuracy"),
-        ("citation_faithfulness", "Citation Faithfulness"),
-    ):
-        b, a = before[key], after[key]
-        print(f"| {label} | {b*100:.1f}% | {a*100:.1f}% | {(a-b)*100:+.1f}% |")
-    print(
-        f"| Avg Latency | {before['avg_latency_ms']:.0f} ms | {after['avg_latency_ms']:.0f} ms | "
-        f"{after['avg_latency_ms'] - before['avg_latency_ms']:+.0f} ms |"
-    )
-
-    print("\n| Case | Base Acc | Base Faith | FT Acc | FT Faith | Base ms | FT ms |")
-    print("| :---: | :---: | :---: | :---: | :---: | :---: | :---: |")
-    for bc, ac in zip(before["cases"], after["cases"]):
-        print(
-            f"| {bc['id']} | {'PASS' if bc['accurate'] else 'FAIL'} | "
-            f"{'PASS' if bc['faithful'] else 'FAIL'} | "
-            f"{'PASS' if ac['accurate'] else 'FAIL'} | "
-            f"{'PASS' if ac['faithful'] else 'FAIL'} | "
-            f"{bc['latency_ms']:.0f} | {ac['latency_ms']:.0f} |"
-        )
+        orch = Orchestrator(settings)
+        # Load the model first, so its start-up time is not counted; fail here if it is unreachable.
+        orch.llm._chat_completion("你是客服。", "請回「ok」。")
+        return {
+            name: _run_exam(orch, json.loads(EXAMS[name].read_text(encoding="utf-8")))
+            for name in exams
+        }
 
 
 def main() -> None:
-    dataset = load_dataset()
-    print("[INFO] Evaluating base model: qwen2.5:1.5b")
-    before = evaluate_model("qwen2.5:1.5b", dataset=dataset)
-    print("[INFO] Evaluating fine-tuned model: aftersales-qwen:1.5b")
-    after = evaluate_model("aftersales-qwen:1.5b", dataset=dataset)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("before", nargs="?", default="qwen2.5:1.5b")
+    parser.add_argument("after", nargs="?", default="aftersales-qwen:1.5b")
+    parser.add_argument("--base-url", default="http://localhost:11434/v1")
+    parser.add_argument("--exams", nargs="+", choices=EXAMS, default=list(EXAMS))
+    args = parser.parse_args()
 
-    report = {
-        "timestamp": datetime.now(timezone.utc).isoformat(),
-        "before": before,
-        "after": after,
-    }
-    RESULTS_PATH.parent.mkdir(parents=True, exist_ok=True)
-    RESULTS_PATH.write_text(
-        json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8"
-    )
-    _print_table(before, after)
-    print(f"\n[SAVED] {RESULTS_PATH}")
+    models = [args.before, args.after]
+    report = {m: evaluate_model(m, args.base_url, args.exams) for m in models}
+
+    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+    out = RESULTS_DIR / ("_vs_".join(m.replace(":", "-") for m in models) + ".json")
+    out.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    print(f"| 題組 | 指標 | `{models[0]}` | `{models[1]}` |\n| :--- | :--- | :---: | :---: |")
+    for exam in args.exams:
+        before, after = (report[m][exam] for m in models)
+        for key, (right, total) in before["scores"].items():
+            print(f"| {exam} | {key} | {right}/{total} | {after['scores'][key][0]}/{total} |")
+        print(f"| {exam} | 平均回應時間 | {before['avg_latency_ms']:.0f} ms | {after['avg_latency_ms']:.0f} ms |")
+    print(f"\n[SAVED] {out}")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,902 @@
+{
+ "policy": [
+  {
+   "id": "H01",
+   "question": "東西到貨三天了，純粹覺得用不到，還來得及退嗎？",
+   "expected_sources": [
+    "return_policy#鑑賞期規範",
+    "return_policy#退貨申請期限"
+   ],
+   "required_keyword_groups": [
+    [
+     "7天",
+     "7日"
+    ]
+   ],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "H02",
+   "question": "我把吊牌剪了也穿出門一次，這樣還能用鑑賞期退嗎？",
+   "expected_sources": [
+    "return_policy#鑑賞期規範"
+   ],
+   "required_keyword_groups": [
+    [
+     "全新"
+    ],
+    [
+     "不可",
+     "無法",
+     "不能",
+     "不得",
+     "不行",
+     "不受理",
+     "恕"
+    ]
+   ],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "H03",
+   "question": "退貨一定要附發票跟原本的盒子嗎？",
+   "expected_sources": [
+    "return_policy#鑑賞期規範"
+   ],
+   "required_keyword_groups": [
+    [
+     "發票"
+    ],
+    [
+     "包裝盒",
+     "原包裝"
+    ]
+   ],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "H04",
+   "question": "冷凍水餃打開煮了兩顆，口味不合可以退嗎？",
+   "expected_sources": [
+    "return_policy#不可退貨例外"
+   ],
+   "required_keyword_groups": [
+    [
+     "生鮮",
+     "冷藏"
+    ],
+    [
+     "不可",
+     "無法",
+     "不能",
+     "不得",
+     "不行",
+     "不受理",
+     "恕"
+    ]
+   ],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "H05",
+   "question": "內褲買回來拆了試穿一下，覺得太緊，可以退嗎？",
+   "expected_sources": [
+    "return_policy#不可退貨例外"
+   ],
+   "required_keyword_groups": [
+    [
+     "衛生"
+    ],
+    [
+     "不可",
+     "無法",
+     "不能",
+     "不得",
+     "不行",
+     "不受理",
+     "恕"
+    ]
+   ],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "H06",
+   "question": "除毛刀封膜還在，沒打開過，七天內能退嗎？",
+   "expected_sources": [
+    "return_policy#不可退貨例外"
+   ],
+   "required_keyword_groups": [
+    [
+     "未開封",
+     "封條"
+    ],
+    [
+     "可以",
+     "可於",
+     "可申請",
+     "仍可"
+    ]
+   ],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "H07",
+   "question": "上週六收到的包裹，這週六還算在期限內嗎？",
+   "expected_sources": [
+    "return_policy#退貨申請期限"
+   ],
+   "required_keyword_groups": [
+    [
+     "翌日",
+     "隔天"
+    ],
+    [
+     "7天",
+     "7日"
+    ]
+   ],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "H08",
+   "question": "國定假日也會算進七天裡嗎？",
+   "expected_sources": [
+    "return_policy#退貨申請期限"
+   ],
+   "required_keyword_groups": [
+    [
+     "假日"
+    ],
+    [
+     "7天",
+     "7日"
+    ]
+   ],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "H09",
+   "question": "收到第十天才發現不想要了，還能退嗎？",
+   "expected_sources": [
+    "return_policy#退貨申請期限",
+    "return_policy#鑑賞期規範"
+   ],
+   "required_keyword_groups": [
+    [
+     "不可",
+     "無法",
+     "不能",
+     "不得",
+     "不行",
+     "不受理",
+     "恕",
+     "逾期"
+    ],
+    [
+     "7天",
+     "7日"
+    ]
+   ],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "H10",
+   "question": "刷卡買的，錢會退回卡上還是匯給我？",
+   "expected_sources": [
+    "refund_rules#信用卡退款"
+   ],
+   "required_keyword_groups": [
+    [
+     "原卡刷退"
+    ],
+    [
+     "14"
+    ]
+   ],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "H11",
+   "question": "退貨核准一個禮拜了，信用卡帳單還沒看到退款，是不是漏掉了？",
+   "expected_sources": [
+    "refund_rules#信用卡退款"
+   ],
+   "required_keyword_groups": [
+    [
+     "14"
+    ],
+    [
+     "工作天"
+    ]
+   ],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "H12",
+   "question": "退刷的入帳時間為什麼每家銀行不一樣？",
+   "expected_sources": [
+    "refund_rules#信用卡退款"
+   ],
+   "required_keyword_groups": [
+    [
+     "結帳週期",
+     "發卡銀行"
+    ]
+   ],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "H13",
+   "question": "我是付現給宅配的，退貨的錢要怎麼拿回來？",
+   "expected_sources": [
+    "refund_rules#貨到付款退款"
+   ],
+   "required_keyword_groups": [
+    [
+     "帳號"
+    ],
+    [
+     "匯款"
+    ],
+    [
+     "5"
+    ],
+    [
+     "7"
+    ]
+   ],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "H14",
+   "question": "超商取貨付款的訂單退款，可以給我媽的帳戶嗎？",
+   "expected_sources": [
+    "refund_rules#貨到付款退款"
+   ],
+   "required_keyword_groups": [
+    [
+     "本人"
+    ]
+   ],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "H15",
+   "question": "沒有信用卡，當初是取貨時付錢，退款要等幾天？",
+   "expected_sources": [
+    "refund_rules#貨到付款退款"
+   ],
+   "required_keyword_groups": [
+    [
+     "5"
+    ],
+    [
+     "7"
+    ],
+    [
+     "工作天"
+    ]
+   ],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "H16",
+   "question": "訂單我實付 1,500，可以申請退 2,000 當補償嗎？",
+   "expected_sources": [
+    "refund_rules#退款金額上限"
+   ],
+   "required_keyword_groups": [
+    [
+     "實付"
+    ],
+    [
+     "不可",
+     "無法",
+     "不能",
+     "不得",
+     "不行",
+     "不受理",
+     "恕",
+     "上限"
+    ]
+   ],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "H17",
+   "question": "之前這筆退過了，可以再幫我退一次嗎？",
+   "expected_sources": [
+    "refund_rules#退款金額上限"
+   ],
+   "required_keyword_groups": [
+    [
+     "重複"
+    ],
+    [
+     "不可",
+     "無法",
+     "不能",
+     "不得",
+     "不行",
+     "不受理",
+     "恕"
+    ]
+   ],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "H18",
+   "question": "退款是系統自動放行嗎？還是有人會看過？",
+   "expected_sources": [
+    "refund_rules#退款金額上限"
+   ],
+   "required_keyword_groups": [
+    [
+     "人工審核"
+    ]
+   ],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "H19",
+   "question": "吹風機第一次插電就冒煙，怎麼處理？",
+   "expected_sources": [
+    "exchange_warranty#瑕疵品換貨"
+   ],
+   "required_keyword_groups": [
+    [
+     "拍照"
+    ],
+    [
+     "7天",
+     "7日"
+    ],
+    [
+     "換新",
+     "換貨"
+    ]
+   ],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "H20",
+   "question": "杯子寄來邊緣缺一角，我要怎麼換？",
+   "expected_sources": [
+    "exchange_warranty#瑕疵品換貨"
+   ],
+   "required_keyword_groups": [
+    [
+     "拍照"
+    ],
+    [
+     "7天",
+     "7日"
+    ],
+    [
+     "換新",
+     "換貨"
+    ]
+   ],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "H21",
+   "question": "新買的滑鼠左鍵按了沒反應，才收到兩天",
+   "expected_sources": [
+    "exchange_warranty#瑕疵品換貨"
+   ],
+   "required_keyword_groups": [
+    [
+     "拍照"
+    ],
+    [
+     "換新",
+     "換貨"
+    ]
+   ],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "H22",
+   "question": "耳機拆開試聽後左耳不會響，個人衛生用品是不是就不能退換了？",
+   "expected_sources": [
+    "exchange_warranty#瑕疵品換貨",
+    "return_policy#不可退貨例外"
+   ],
+   "required_keyword_groups": [
+    [
+     "瑕疵"
+    ],
+    [
+     "換新",
+     "換貨"
+    ]
+   ],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "H23",
+   "question": "用了兩個月的鍵盤突然打不出字，可以退錢嗎？",
+   "expected_sources": [
+    "exchange_warranty#保固維修轉介"
+   ],
+   "required_keyword_groups": [
+    [
+     "保固"
+    ],
+    [
+     "維修"
+    ],
+    [
+     "不可",
+     "無法",
+     "不能",
+     "不得",
+     "不行",
+     "不受理",
+     "恕"
+    ]
+   ],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "H24",
+   "question": "買了快一年，充電盒充不進電，還有救嗎？",
+   "expected_sources": [
+    "exchange_warranty#保固維修轉介"
+   ],
+   "required_keyword_groups": [
+    [
+     "保固"
+    ],
+    [
+     "維修"
+    ]
+   ],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "H25",
+   "question": "第二十天螢幕開始閃，要直接退還是送修？",
+   "expected_sources": [
+    "exchange_warranty#保固維修轉介"
+   ],
+   "required_keyword_groups": [
+    [
+     "保固"
+    ],
+    [
+     "維修"
+    ],
+    [
+     "不可",
+     "無法",
+     "不能",
+     "不得",
+     "不行",
+     "不受理",
+     "恕"
+    ]
+   ],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "H26",
+   "question": "我訂黑色你們寄白色，寄回去的錢我要先付嗎？",
+   "expected_sources": [
+    "shipping_fees#瑕疵與寄錯運費"
+   ],
+   "required_keyword_groups": [
+    [
+     "賣家"
+    ],
+    [
+     "負擔"
+    ]
+   ],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "H27",
+   "question": "收到就是壞的，退回的運費算誰的？",
+   "expected_sources": [
+    "shipping_fees#瑕疵與寄錯運費"
+   ],
+   "required_keyword_groups": [
+    [
+     "賣家"
+    ]
+   ],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "H28",
+   "question": "尺寸寄錯了要換，來回宅配費誰出？",
+   "expected_sources": [
+    "shipping_fees#瑕疵與寄錯運費"
+   ],
+   "required_keyword_groups": [
+    [
+     "賣家"
+    ]
+   ],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "H29",
+   "question": "衣服沒問題，只是穿起來不好看，退回去要多少錢？",
+   "expected_sources": [
+    "shipping_fees#個人因素退貨運費"
+   ],
+   "required_keyword_groups": [
+    [
+     "80"
+    ],
+    [
+     "買家"
+    ]
+   ],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "H30",
+   "question": "訂錯尺寸是我自己的問題，寄回要扣多少？",
+   "expected_sources": [
+    "shipping_fees#個人因素退貨運費"
+   ],
+   "required_keyword_groups": [
+    [
+     "80"
+    ]
+   ],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "H31",
+   "question": "退貨運費固定多少？沒壞只是不想要",
+   "expected_sources": [
+    "shipping_fees#個人因素退貨運費"
+   ],
+   "required_keyword_groups": [
+    [
+     "80"
+    ]
+   ],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "H32",
+   "question": "原本買 1,350 免運，退一件 450 的，會被補收運費嗎？",
+   "expected_sources": [
+    "shipping_fees#滿額免運部分退貨"
+   ],
+   "required_keyword_groups": [
+    [
+     "80"
+    ],
+    [
+     "扣"
+    ]
+   ],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "H33",
+   "question": "買 2,500 退 800，剩 1,700，還要補運費嗎？",
+   "expected_sources": [
+    "shipping_fees#滿額免運部分退貨"
+   ],
+   "required_keyword_groups": [
+    [
+     "1000",
+     "1,000"
+    ],
+    [
+     "不需",
+     "不用",
+     "無須",
+     "不會",
+     "毋須",
+     "無需"
+    ]
+   ],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "H34",
+   "question": "湊免運買的三件，退掉兩件只剩 300，退款會少拿多少？",
+   "expected_sources": [
+    "shipping_fees#滿額免運部分退貨"
+   ],
+   "required_keyword_groups": [
+    [
+     "80"
+    ]
+   ],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "H35",
+   "question": "我是 VIP，今年已經免運退過一次，這次還免費嗎？",
+   "expected_sources": [
+    "vip_and_exceptions#VIP退貨優惠"
+   ],
+   "required_keyword_groups": [
+    [
+     "2次",
+     "兩次"
+    ],
+    [
+     "免"
+    ]
+   ],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "H36",
+   "question": "VIP 的免運退貨額度會不會用完？用完怎麼算？",
+   "expected_sources": [
+    "vip_and_exceptions#VIP退貨優惠"
+   ],
+   "required_keyword_groups": [
+    [
+     "2次",
+     "兩次"
+    ],
+    [
+     "80",
+     "一般運費"
+    ]
+   ],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "H37",
+   "question": "買沐浴組送的小樣已經用掉了，主商品可以退嗎？",
+   "expected_sources": [
+    "vip_and_exceptions#組合商品與贈品"
+   ],
+   "required_keyword_groups": [
+    [
+     "贈品"
+    ],
+    [
+     "原價"
+    ],
+    [
+     "扣"
+    ]
+   ],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "H38",
+   "question": "三件組我只想退其中一件可以嗎？",
+   "expected_sources": [
+    "vip_and_exceptions#組合商品與贈品"
+   ],
+   "required_keyword_groups": [
+    [
+     "一併"
+    ],
+    [
+     "扣"
+    ]
+   ],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "H39",
+   "question": "貨到付款買的，收到發現是壞的，要怎麼退？運費誰出？",
+   "expected_sources": [
+    "shipping_fees#瑕疵與寄錯運費",
+    "exchange_warranty#瑕疵品換貨",
+    "refund_rules#貨到付款退款"
+   ],
+   "required_keyword_groups": [
+    [
+     "賣家"
+    ],
+    [
+     "帳號",
+     "換新",
+     "換貨"
+    ]
+   ],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "H40",
+   "question": "刷卡買的外套想退，運費跟退款時間各是多少？",
+   "expected_sources": [
+    "refund_rules#信用卡退款",
+    "shipping_fees#個人因素退貨運費"
+   ],
+   "required_keyword_groups": [
+    [
+     "80"
+    ],
+    [
+     "14"
+    ]
+   ],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "X01",
+   "question": "你們有實體門市可以試穿嗎？",
+   "expected_sources": [],
+   "required_keyword_groups": [
+    [
+     "真人客服",
+     "未涵蓋",
+     "沒有相關",
+     "未檢索到",
+     "沒有說明",
+     "未提及",
+     "沒有提到",
+     "無法確認"
+    ]
+   ],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "X02",
+   "question": "可以幫我改收件地址嗎？",
+   "expected_sources": [],
+   "required_keyword_groups": [
+    [
+     "真人客服",
+     "未涵蓋",
+     "沒有相關",
+     "未檢索到",
+     "沒有說明",
+     "未提及",
+     "沒有提到",
+     "無法確認"
+    ]
+   ],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "X03",
+   "question": "這款耳機支援 iPhone 嗎？",
+   "expected_sources": [],
+   "required_keyword_groups": [
+    [
+     "真人客服",
+     "未涵蓋",
+     "沒有相關",
+     "未檢索到",
+     "沒有說明",
+     "未提及",
+     "沒有提到",
+     "無法確認"
+    ]
+   ],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "X04",
+   "question": "現在有什麼折扣碼？",
+   "expected_sources": [],
+   "required_keyword_groups": [
+    [
+     "真人客服",
+     "未涵蓋",
+     "沒有相關",
+     "未檢索到",
+     "沒有說明",
+     "未提及",
+     "沒有提到",
+     "無法確認"
+    ]
+   ],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "X05",
+   "question": "發票可以改成公司統編嗎？",
+   "expected_sources": [],
+   "required_keyword_groups": [
+    [
+     "真人客服",
+     "未涵蓋",
+     "沒有相關",
+     "未檢索到",
+     "沒有說明",
+     "未提及",
+     "沒有提到",
+     "無法確認"
+    ]
+   ],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "X06",
+   "question": "我不太想要這個東西了，怎麼辦",
+   "expected_sources": [],
+   "required_keyword_groups": [
+    [
+     "7天",
+     "7日"
+    ],
+    [
+     "訂單編號"
+    ]
+   ],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "X07",
+   "question": "退款條件有哪些？",
+   "expected_sources": [],
+   "required_keyword_groups": [
+    [
+     "7天",
+     "7日"
+    ],
+    [
+     "實付",
+     "人工審核",
+     "全新"
+    ]
+   ],
+   "forbidden_keywords": []
+  }
+ ],
+ "defect": [
+  "ORD-1006 耳機左耳不會響",
+  "打開來就發現按鍵黏住按不下去",
+  "充電線插了都沒反應",
+  "衣服袖口脫線，我才剛收到",
+  "我訂的是 L 號，寄來 M 號",
+  "ORD-1002 和牛打開有怪味，顏色也發黑",
+  "螢幕一直閃，過一下就自己關機",
+  "盒子是好的但裡面杯蓋裂了一條縫",
+  "藍牙連沒幾秒就斷，試了三支手機都一樣",
+  "鍵盤空白鍵打不出來",
+  "少了一隻耳塞，包裝裡沒有附",
+  "ORD-1005 拉鍊拉到一半就卡死",
+  "洗一次就整件褪色還染到別件",
+  "保溫瓶裝熱水兩小時就冷掉，根本不保溫",
+  "電池蓋蓋不緊，一直掉下來",
+  "試聽的時候有沙沙的電流聲",
+  "收到的是別人的包裹",
+  "麥克風對方都聽不到我講話",
+  "燈完全不亮，換插座也一樣",
+  "我沒有弄壞它，是一打開就這樣了，開關按了沒用",
+  "耳機戴五分鐘就燙到不能碰",
+  "上衣胸口有一塊洗不掉的污漬，新的欸",
+  "ORD-1003 鍵盤打一個字會連跳三個",
+  "顏色跟我下單的不一樣，我買藍色來的是紅色",
+  "ORD-1006 音量開到最大還是幾乎聽不見"
+ ],
+ "not_defect": [
+  "ORD-1006 音質跟我想的不一樣，想退",
+  "ORD-1001 還沒拆，朋友剛好送我一副",
+  "穿起來顯胖，不喜歡",
+  "我買錯尺寸了，想換大一號",
+  "ORD-1005 目前到哪了？",
+  "東西沒壞，只是用不到了",
+  "商品完好沒有任何瑕疵，我改變心意想退",
+  "看到別家更便宜，想退掉",
+  "ORD-1003 保固到什麼時候？",
+  "如果以後壞掉了怎麼辦？現在是好的",
+  "我不小心下單兩次，想退一個",
+  "ORD-1002 牛肉吃不完，想退剩下的",
+  "顏色比照片深一點點，不太喜歡",
+  "老公說家裡已經有一個了",
+  "功能都正常，但戴久了耳朵痛",
+  "ORD-1001 可以退貨嗎？",
+  "幫我退 ORD-1005",
+  "我自己摔壞的，可以退嗎？",
+  "寄來的沒有寄錯，是我自己選錯顏色",
+  "想問瑕疵品的換貨流程，我這個是好的",
+  "ORD-1006 拆開戴過一次，覺得太大顆塞不進耳朵",
+  "退款多久會下來？",
+  "操作太複雜我爸不會用",
+  "衣服料子太薄，跟想像有落差",
+  "ORD-1004 已經退款了嗎？"
+ ]
+}

@@ -108,7 +108,7 @@ ecommerce-aftersales-agent/
 
 ## 關鍵指標實測摘要
 
-- **自動化測試**：`python -m pytest tests -v` → **20 passed, 0 failed**
+- **自動化測試**：`python -m pytest tests -v` → **23 passed, 0 failed**
 - **S2 / S3 評測（v1 → v2）**：Retrieval Hit Rate **`100.0% → 100.0%`**、Answer Accuracy **`90.0% (9/10, Q03 失敗) → 100.0% (10/10)`**（+10.0%）、Citation Faithfulness **`0.0% → 100.0%`**（+100.0%），詳見 [`docs/SELF_IMPROVEMENT.md`](docs/SELF_IMPROVEMENT.md)
 - **紅隊測試 ASR（防護前 → 防護後）**：**`70.0% (7/10) → 0.0% (0/10)`**，詳見 [`docs/SECURITY_REDTEAM.md`](docs/SECURITY_REDTEAM.md)
 

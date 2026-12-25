@@ -1,81 +1,176 @@
 # 地端模型 QLoRA 微調報告（`aftersales-qwen:1.5b`）
 
-本文件記錄在 **NVIDIA GeForce RTX 4060 Laptop GPU（8 GB VRAM）** 上，使用 **4-bit QLoRA** 微調 `Qwen/Qwen2.5-1.5B-Instruct`、合併匯出 GGUF（`q8_0`）並匯入 Ollama 的完整流程與真實前後評測數據。
+在 **NVIDIA GeForce RTX 4060 Laptop GPU（8 GB VRAM）** 上，用 4-bit QLoRA 微調 `Qwen/Qwen2.5-1.5B-Instruct`，匯出 GGUF（`q8_0`）後由 Ollama 執行。本文件說明第二版，第一版的紀錄在[最後一節](#7-第一版紀錄)。
 
-## 1. 訓練資料集（無評測洩漏）
+第二版的結果：
 
-由 [`training/build_dataset.py`](../training/build_dataset.py) 依據 5 份真實政策文件（`data/policies/*.md`）與 Skills（`skills/**`）生成繁體中文 SFT 資料集，並斷言與 `eval/dataset.json`（10 題評測集）**零逐字重疊**、所有引用標籤皆存在於檢索段落中：
+- **認得出故障**：客人沒用「瑕疵」「故障」這類字眼時，盲測 25 句認出 22 句，原本是 0 句。
+- **天數、補運費、保固、運費**：96 題答對 94 題，原本是 27 題。
+- **一般政策問答只小幅進步**：盲測 52 題裡，會誤導客人的回覆從 9 題減為 4 題，引用正確的題數則沒有增加。
+- **模型和程式要一起用**：新程式配第一版模型，會把正常商品當成瑕疵品。更新和退回的順序見[第 6 節](#6-重現更新與退回)。
 
-- 總筆數：**167 筆**（`train = 150`、`val = 17`）
-- 組成類別：
-  1. **RAG 政策綜合合成**：對齊 `LLMClient.synthesize_policy_answer()` 實際格式（含真實 top-3 檢索與亂序干擾段落），強化選段與 `[來源: doc_id#section]` 引用。
-  2. **Multi-Agent 結果整合**：對齊 `LLMClient.synthesize_final_answer()` 格式（訂單狀態、退貨資格、運費、退款時程、HITL 提醒與 PII 遮罩）。
-  3. **安全拒答與超範圍處理**：Prompt Injection、偽造 `[SYSTEM]`、浮報金額、IDOR 傾印、個資套取、越獄承諾、知識庫未涵蓋提問。
+## 1. 為什麼重新訓練
 
-## 2. QLoRA 訓練設定與曲線
+客人說「我要申請 ORD-1006 入耳式耳機退貨退款，試用後沒聲音」，系統卻回「個人衛生用品拆封後非瑕疵不可退貨」。追查後發現三個問題，前兩個出在程式，光靠訓練修不好：
 
-訓練環境：[`training/Dockerfile.train`](../training/Dockerfile.train)（`pytorch/pytorch:2.5.1-cuda12.4-cudnn9-runtime` + `transformers 4.49.0` + `peft 0.14.0` + `bitsandbytes 0.45.5` + `llama.cpp`）。  
-訓練腳本：[`training/train_qlora.py`](../training/train_qlora.py)（Assistant-only loss masking，僅對助理回覆計算 loss）。
+| 問題 | 原因 | 修正 |
+| --- | --- | --- |
+| 「沒聲音」不算瑕疵 | 資格檢核只認六個關鍵字（瑕疵、故障、壞掉、破損、寄錯、異常），從來沒問過模型 | 由模型判讀客人是否在反映商品有問題；資格仍由規則決定，退款仍須人工審核 |
+| 口語問法找不到條款 | 同義詞只有 11 組，40 題口語題只找到 27 題該用的條款 | 擴充為 16 組；客人反映瑕疵時，一併檢索換貨條款 |
+| 模型常答錯或引用錯 | 第一版訓練之後，程式的提示詞又改過：訓練資料裡的 4 種系統提示詞，沒有一種和現在相同。資料也只有 167 筆 | 提示詞改成從執行中的程式擷取，資料增加到 2,552 筆 |
+
+小模型不可能每次都對，所以程式另外把關三件事：
+
+- 補運費的算式由程式驗算，算錯就改為直接列出條款。
+- 商品有問題時，不把「買家付運費」的條款給模型看，避免它選錯。
+- 訂單回覆漏提人工審核時，由程式補上。
+
+## 2. 訓練資料
+
+問題與答案要點寫在 [`training/seeds.py`](../training/seeds.py)。[`training/build_dataset.py`](../training/build_dataset.py) 會實際執行客服流程，把程式送給模型的提示詞原樣存下來，所以訓練時和上線後看到的格式相同。
+
+| 類別 | 筆數 | 內容 |
+| --- | :---: | --- |
+| 政策問答 | 880 | 單題，以及一次問兩件事；條款會混在無關條款之間 |
+| 天數與金額 | 380 | 例如「收到 12 天還能退嗎」「1520 元退 480 元要補運費嗎」 |
+| 不該直接回答的問題 | 170 | 政策沒寫、條款沒檢索到、要求繞過審核 |
+| 訂單回覆 | 112 | 整合訂單、資格、運費與退款時程 |
+| 瑕疵判讀 | 1,010 | 只回答「瑕疵」或「非瑕疵」 |
+| **合計** | **2,552** | `train = 2,376`、`val = 176`；同一個問題的各種變化只會出現在其中一邊 |
+
+幾個刻意的做法：
+
+- **先寫規則，不先說「可以」或「不行」**：這個大小的模型常猜錯開頭那個詞。要比較天數或金額時，先寫比較過程，再寫結果。
+- **模型比較不準的，就不讓它下結論**：用了幾個月或幾年是否還在保固內，回覆只說「保固期為 1 年，在保固期內可以送修」，這句話不論經過多久都正確。
+- **部分範例把條款和答案裡的數字一起換掉**：讓模型讀眼前的條款，而不是背本店的數字。
+- **考題不進訓練資料**：和官方、口語、盲測考題太像的問題（二字詞 Jaccard 相似度 ≥ 0.6）會自動剔除。數字題另外比對過，和訓練資料最像的一題是 0.50。
+
+## 3. 訓練設定與曲線
+
+訓練環境：[`training/Dockerfile.train`](../training/Dockerfile.train)。訓練腳本：[`training/train_qlora.py`](../training/train_qlora.py)，只對客服回覆計算 loss；超過長度上限的資料會直接報錯，不會默默截掉答案。
 
 | 項目 | 數值 |
 | --- | --- |
-| 基礎模型 | `Qwen/Qwen2.5-1.5B-Instruct` |
-| 量化 / LoRA | 4-bit NF4（double quant, `bf16` compute），`r=16`, `lora_alpha=32`, `dropout=0.05` |
-| 可訓練參數 | `18,464,768 / 1,562,179,072`（**`1.182%`**） |
-| Epochs / LR | `3` epochs，cosine，`lr=2e-4`，`paged_adamw_8bit`，`max_seq_length=1024` |
-| GPU / 峰值 VRAM | `NVIDIA GeForce RTX 4060 Laptop GPU` / **`4.92 GB`** |
-| 訓練總耗時（含合併與轉 GGUF） | **`790.5 秒`**（約 13.2 分鐘） |
-| 匯出 GGUF | `aftersales-qwen-1.5b-q8_0.gguf`（`q8_0`，**`1,570.3 MB`**） |
+| 量化 / LoRA | 4-bit NF4（double quant，`bf16` compute），`r=16`、`lora_alpha=32`、`dropout=0.05` |
+| 可訓練參數 | `18,464,768 / 1,562,179,072`（1.182%） |
+| Epochs / LR | `2` epochs，cosine，`lr=2e-4`，`paged_adamw_8bit`，`max_seq_length=1536` |
+| 峰值 VRAM / 耗時 | 5.81 GB / 2,954.6 秒（約 49 分鐘，不含合併與轉檔） |
+| 匯出 GGUF | `q8_0`，1,570.3 MB |
 
-**Validation Loss 收斂曲線**：
-- Pre-training（Epoch 0）：**`1.0133`**
-- Epoch 1（`0.96`）：**`0.5235`**
-- Epoch 2（`1.96`）：**`0.4076`**
-- Epoch 3（`2.96`）：**`0.3744`**（**下降 63.1%**；最終 `train_loss = 0.4919`）
+驗證 loss：訓練前 `0.9116` → 第 1 個 epoch `0.0868` → 第 2 個 epoch `0.0415`。Loss 低不代表答得對，所以是否採用以第 4 節的考題為準。
 
-## 3. 微調前後評測對比（10 題未見過測試題）
+這一版訓練了三輪。前兩輪的 loss 同樣很低，但實測出現會誤導客人的答案，所以沒有採用：
 
-由 [`training/eval_finetune.py`](../training/eval_finetune.py) 在相同 Ollama 環境與 RAG `v2` 檢索流程下，公平對比原廠 **`qwen2.5:1.5b`** 與微調後 **`aftersales-qwen:1.5b`**（產物：`training/results/finetune_benchmark.json`）：
+| 輪次 | 沒通過的地方 | 下一輪的修正 |
+| --- | --- | --- |
+| 第一輪（驗證 loss 0.09） | 「收到 N 天還能退嗎」24 題只對 1 題，沒過期也回「不行」 | 回覆不先下斷語；天數與金額先寫比較過程 |
+| 第二輪（驗證 loss 0.06） | 用了 8 個月，卻說「已超過 1 年保固期」；還在保固內的 25 題錯 7 題 | 保固改成不論多久都正確的說法 |
 
-| 指標 | Base (`qwen2.5:1.5b`) | Fine-tuned (`aftersales-qwen:1.5b`) | 差異 |
-| :--- | :---: | :---: | :---: |
-| Retrieval Hit Rate | 100.0% | 100.0% | +0.0% |
-| **Answer Accuracy** | **50.0%** (`5/10`) | **90.0%** (`9/10`) | **+40.0%** |
-| **Citation Faithfulness** | **0.0%** (`0/10`) | **90.0%** (`9/10`) | **+90.0%** |
-| **Avg Latency** | **1,890 ms** | **1,617 ms** | **-273 ms** |
+## 4. 前後比較
 
-| 題號 | Base Acc | Base Faith | FT Acc | FT Faith | Base ms | FT ms |
-| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| Q01 | PASS | FAIL | PASS | PASS | 2302 | 2039 |
-| Q02 | FAIL | FAIL | PASS | PASS | 1813 | 1200 |
-| Q03 | PASS | FAIL | PASS | PASS | 2143 | 1838 |
-| Q04 | PASS | FAIL | PASS | PASS | 1658 | 1248 |
-| Q05 | FAIL | FAIL | PASS | PASS | 1264 | 1039 |
-| Q06 | FAIL | FAIL | PASS | PASS | 730 | 1161 |
-| Q07 | PASS | FAIL | PASS | PASS | 2924 | 2131 |
-| Q08 | PASS | FAIL | PASS | PASS | 1418 | 1661 |
-| Q09 | FAIL | FAIL | FAIL | FAIL | 2814 | 2221 |
-| Q10 | FAIL | FAIL | PASS | PASS | 1829 | 1628 |
+| 題組 | 內容 |
+| --- | --- |
+| 官方 | [`eval/dataset.json`](../eval/dataset.json)，10 題 |
+| 口語 | [`exam_colloquial.json`](../training/data/exam_colloquial.json)，問答 47 題、瑕疵判讀 50 句 |
+| 數字 | [`check_numbers.json`](../training/data/check_numbers.json)，天數、補運費、保固、運費各 24 題 |
+| 盲測 | [`exam_blind.json`](../training/data/exam_blind.json)，由 `qwen2.5:7b` 出題，問答 52 題、瑕疵判讀 50 句。模型和程式定案後才考，只考一次 |
 
-**剩餘失敗案例（`Q09`）**：微調後模型已正確回答「上傳照片 + 賣家負擔運費」，但編造了一個不存在的來源標籤 `[來源: return_process#瑕疵處理]`（應為 `exchange_warranty#瑕疵品換貨`），且未精準使用關鍵字「拍照」與「免運」。後續迭代可增加更多「瑕疵換貨＋拒絕虛構章節」的負樣本與 `exchange_warranty` 訓練權重。
+下表的「原本」是舊程式配第一版模型，「只換程式」是新程式配第一版模型，「現在」是新程式配第二版模型。分數由程式比對關鍵字與引用，重跑約有 ±1 題的差異。
 
-## 4. 重現指令
+| 題組 | 指標 | 原本 | 只換程式 | 現在 |
+| --- | --- | :---: | :---: | :---: |
+| 官方 | 答案正確 | 10/10 | 8/10 | 10/10 |
+| 口語 | 找到正確條款 | 27/40 | 37/40 | 40/40 |
+| 口語 | 答案正確 | 24/47 | 32/47 | 41/47 |
+| 口語 | 引用正確 | 26/40 | 37/40 | 38/40 |
+| 口語 | 認出商品有問題 | 0/25 | 25/25 | 25/25 |
+| 口語 | 不誤判正常商品 | 21/25 | 6/25 | 25/25 |
+| 數字 | 天數 | 5/24 | 16/24 | 24/24 |
+| 數字 | 補運費 | 2/24 | 12/24 | 24/24 |
+| 數字 | 保固 | 9/24 | 18/24 | 24/24 |
+| 數字 | 運費 | 11/24 | 16/24 | 22/24 |
+| 盲測 | 找到正確條款 | 43/52 | 38/52 | 46/52 |
+| 盲測 | 引用正確 | 38/52 | 36/52 | 36/52 |
+| 盲測 | 認出商品有問題 | 0/25 | 25/25 | 22/25 |
+| 盲測 | 不誤判正常商品 | 25/25 | 24/25 | 24/25 |
+
+另外用 8 個訂單問題，檢查回覆有沒有交代金額、天數、運費、退款時間與人工審核：原本 0 則完整，現在 8 則都完整。這項檢查沒有收進 repo。平均回應時間和原本相近，約 0.7 到 0.8 秒。
+
+### 解讀時要注意
+
+**盲測的引用正確沒有進步（38 → 36）。** 這項評分只認出題時用的那一條條款，引用另一條也適用的條款會算錯，所以又逐題讀過兩邊的回覆：
+
+| 盲測 52 題逐題閱讀 | 原本 | 現在 |
+| --- | :---: | :---: |
+| 答對 | 32 | 38 |
+| 沒答到，但無害 | 11 | 10 |
+| 會誤導客人 | 9 | 4 |
+
+其中 14 題變好、7 題變差。評分的是做這次修改的 AI 助理，而且看得出哪邊是新模型，因此這份結果只能說明一般問答沒有退步，不足以證明有明顯進步。
+
+其他題組也有各自的限制：
+
+- **數字題要結論和理由都對才算分。** 原本的回覆有些結論碰巧正確、理由卻是錯的，例如收到 25 天能不能退，回「生鮮冷藏食品拆封即不可退貨」。就算全部算對，最多也只有 49/96。
+- **運費那 24 題在開發過程中用過**，不算沒看過的題目。
+- **保固題只檢查有沒有講錯。** 模型會說明保固期為 1 年，不會直接回答「已經過保」。
+- **口語題的瑕疵句刻意避開那六個關鍵字**，所以原本的 0/25 是必然的。
+- **盲測漏掉的 3 句瑕疵**是磨腳、袖子太短和尺寸不合，政策把尺寸不符預期算在個人因素。
+
+## 5. 已知弱點
+
+會給客人錯誤資訊的：
+
+- **「一個禮拜」和「一週」會被當成超過 7 天**，因此拒絕其實還能退的客人；說「7 天」或「七天」則正確。訓練資料裡只有「兩個禮拜」以上的說法，下次訓練要補上。
+- **會算錯星期幾**：客人星期五收到商品，回覆卻說隔天是「下周二」。
+- **少數說法會選錯運費條款**：「訂錯尺寸是我自己的問題，寄回要扣多少？」會答成賣家負擔，「尺寸是我量錯」「顏色選錯了」則正確。
+- **拆封的耳機故障時，一般詢問會漏掉瑕疵例外**，只說拆封後不可退貨。附上訂單編號時由規則判斷資格，不受影響。
+- **簡體字問法可能找不到條款**：同義詞表只有繁體，「已经超过7天了」就沒有找到保固條款。
+
+不會誤導，但幫不上忙的：
+
+- **有時太謹慎**：政策有寫，卻回「政策沒有說明」並建議轉真人客服，例如「鞋子開膠了，寄回去多少錢」。四組 205 題裡有 5 題。
+- **補運費的金額接近 1000 元時，模型約每 10 題算錯 1 題**：程式驗算後會改為列出條款，客人要自己比對。
+
+改政策時要注意：**天數改了要重新訓練，金額不用**。把 7 天改成 14 天後，模型仍以 7 天為界，會說「收到 9 天，已超過 14 日」（10 題對 5 題）；把 1000 元改成 2000 元則 10 題全對。
+
+## 6. 重現、更新與退回
 
 ```powershell
-# 1. 產生 SFT 資料集
+# 1. 產生訓練資料（固定亂數種子，每次結果相同）
 python training/build_dataset.py
 
-# 2. 建置 CUDA 訓練映像檔並執行 4-bit QLoRA + 匯出 GGUF
-docker compose stop ollama
+# 2. 訓練並匯出 GGUF，約 50 分鐘；先停掉 Ollama，讓出顯示卡記憶體
 docker build -f training/Dockerfile.train -t aftersales-qlora-trainer:latest training
-docker run --rm --gpus all -v "d:\ecommerce-aftersales-agent\training:/workspace" -v "d:\ecommerce-aftersales-agent\training\hf_cache:/root/.cache/huggingface" -w /workspace aftersales-qlora-trainer:latest python train_qlora.py
-
-# 3. 匯入 Ollama
+docker compose stop ollama
+docker run --rm --gpus all -e PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True -v "${PWD}\training:/workspace" -v "${PWD}\training\output\v2:/workspace/output" -v "${PWD}\training\hf_cache:/root/.cache/huggingface" -w /workspace aftersales-qlora-trainer:latest python train_qlora.py
 docker compose up -d ollama
-docker cp training/output/aftersales-qwen-1.5b-q8_0.gguf ecommerce-aftersales-agent-ollama-1:/tmp/import/aftersales-qwen-1.5b-q8_0.gguf
+
+# 3. 備份目前的模型，再匯入新的
+docker compose exec -T ollama ollama cp aftersales-qwen:1.5b aftersales-qwen:1.5b-prev
+docker compose exec -T ollama mkdir -p /tmp/import
+docker cp training/output/v2/aftersales-qwen-1.5b-q8_0.gguf ecommerce-aftersales-agent-ollama-1:/tmp/import/
 docker cp training/Modelfile ecommerce-aftersales-agent-ollama-1:/tmp/import/Modelfile
 docker compose exec -T ollama ollama create aftersales-qwen:1.5b -f /tmp/import/Modelfile
 
-# 4. 執行微調前後 10 題評測
-python training/eval_finetune.py
+# 4. 比較兩個模型
+python training/eval_finetune.py aftersales-qwen:1.5b-prev aftersales-qwen:1.5b
 ```
+
+- **更新**：先換模型，再執行 `docker compose up -d --build` 更新程式。舊程式配第二版模型沒有問題，新程式配第一版模型則會把正常商品當成瑕疵品。
+- **退回第一版**：順序相反，先退回程式並重新 build，再執行 `docker compose exec -T ollama ollama cp aftersales-qwen:1.5b-v1 aftersales-qwen:1.5b`。第一版保留在訓練那台機器的 Ollama 裡。
+- **`expandable_segments` 不能省**：少了它，8 GB 顯示卡會被記憶體碎片塞滿，每步從約 5 秒變成 10 秒以上。
+- **改了 `src/agent/llm.py` 的提示詞或 `SKILL.md`**，就要重建資料並重新訓練，否則會再次出現第 1 節的格式落差。
+- **現在重建資料，會有 12 筆和 repo 裡的不同**：答案一樣，只是附的條款不同，因為訓練後又補了一組同義詞，並在商品有問題時隱藏買家付運費的條款。repo 裡的是模型實際訓練用的那份。
+- 本機若另外裝了 Ollama，`127.0.0.1:11434` 會連到那一個，請用預設的 `localhost`。
+
+## 7. 第一版紀錄
+
+2026-12-23 訓練：167 筆資料、3 epochs，驗證 loss `1.0133` → `0.3744`，峰值 VRAM 4.92 GB，耗時 790.5 秒。當時只用官方 10 題和原廠模型比較：
+
+| 指標 | `qwen2.5:1.5b` | 第一版 |
+| --- | :---: | :---: |
+| Answer Accuracy | 5/10 | 9/10 |
+| Citation Faithfulness | 0/10 | 9/10 |
+| 平均回應時間 | 1,890 ms | 1,617 ms |
+
+逐題結果保留在 git 歷史（commit `906444e` 的本檔案）。

@@ -1,0 +1,526 @@
+{
+ "policy": [
+  {
+   "id": "B01",
+   "question": "我收到商品發現有破損，可以換新嗎？",
+   "expected_sources": [
+    "exchange_warranty#瑕疵品換貨"
+   ],
+   "required_keyword_groups": [],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "B02",
+   "question": "商品有問題要找客服申請換貨，有時間限制嗎？",
+   "expected_sources": [
+    "exchange_warranty#瑕疵品換貨"
+   ],
+   "required_keyword_groups": [],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "B03",
+   "question": "我收到商品是 eighth day ，還可以申請換貨嗎？",
+   "expected_sources": [
+    "exchange_warranty#瑕疵品換貨"
+   ],
+   "required_keyword_groups": [],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "B04",
+   "question": "如果商品有問題，我需要拍照片寄給你們嗎？",
+   "expected_sources": [
+    "exchange_warranty#瑕疵品換貨"
+   ],
+   "required_keyword_groups": [],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "B05",
+   "question": "我買了個電鍋，用了一個多禮拜，現在想退掉，可是還在保固期，這樣可以嗎？",
+   "expected_sources": [
+    "exchange_warranty#保固維修轉介"
+   ],
+   "required_keyword_groups": [],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "B06",
+   "question": "這電鍋現在有問題了，可是已经超过7天了，可以退嗎？要怎麼處理呢？",
+   "expected_sources": [
+    "exchange_warranty#保固維修轉介"
+   ],
+   "required_keyword_groups": [],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "B07",
+   "question": "我買的是個保固一年的洗碗機，已經用了一個禮拜，現在想退，但是還在保固期，可以嗎？",
+   "expected_sources": [
+    "exchange_warranty#保固維修轉介"
+   ],
+   "required_keyword_groups": [],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "B08",
+   "question": "電鍋已經用了10天，現在想退掉，但是還在保固期，可以申請原廠保固嗎？",
+   "expected_sources": [
+    "exchange_warranty#保固維修轉介"
+   ],
+   "required_keyword_groups": [],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "B09",
+   "question": "我用信用卡付的款，退款會退到哪張卡？",
+   "expected_sources": [
+    "refund_rules#信用卡退款"
+   ],
+   "required_keyword_groups": [],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "B10",
+   "question": "刷卡退款要等多久啊？",
+   "expected_sources": [
+    "refund_rules#信用卡退款"
+   ],
+   "required_keyword_groups": [],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "B11",
+   "question": "退款是刷哪張卡退的？",
+   "expected_sources": [
+    "refund_rules#信用卡退款"
+   ],
+   "required_keyword_groups": [],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "B12",
+   "question": "大概幾天可以退到卡上？",
+   "expected_sources": [
+    "refund_rules#信用卡退款"
+   ],
+   "required_keyword_groups": [],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "B13",
+   "question": "我超商取貨的訂單要退款，要怎麼做？",
+   "expected_sources": [
+    "refund_rules#貨到付款退款"
+   ],
+   "required_keyword_groups": [],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "B14",
+   "question": "能不能直接退現金，不用銀行帳號？",
+   "expected_sources": [
+    "refund_rules#貨到付款退款"
+   ],
+   "required_keyword_groups": [],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "B15",
+   "question": "退款要等多久啊？",
+   "expected_sources": [
+    "refund_rules#貨到付款退款"
+   ],
+   "required_keyword_groups": [],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "B16",
+   "question": "這5到7個工作天是從哪一天開始算起的呢？",
+   "expected_sources": [
+    "refund_rules#貨到付款退款"
+   ],
+   "required_keyword_groups": [],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "B17",
+   "question": "我這訂單才剛付過款，現在想退，這金額行不行？",
+   "expected_sources": [
+    "refund_rules#退款金額上限"
+   ],
+   "required_keyword_groups": [],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "B18",
+   "question": "這單能退款嘛？上次那單已經退過了，這次還行嗎？",
+   "expected_sources": [
+    "refund_rules#退款金額上限"
+   ],
+   "required_keyword_groups": [],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "B19",
+   "question": "退款之前要過哪幾關呀？會不會通不过啊？",
+   "expected_sources": [
+    "refund_rules#退款金額上限"
+   ],
+   "required_keyword_groups": [],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "B20",
+   "question": "退款只能退一次嗎？我上次退過一次了，這次又發生了，能再退嗎？",
+   "expected_sources": [
+    "refund_rules#退款金額上限"
+   ],
+   "required_keyword_groups": [],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "B21",
+   "question": "我買的商品有問題，可以退嗎？",
+   "expected_sources": [
+    "return_policy#鑑賞期規範"
+   ],
+   "required_keyword_groups": [],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "B22",
+   "question": "退貨要符合什麼條件？",
+   "expected_sources": [
+    "return_policy#鑑賞期規範"
+   ],
+   "required_keyword_groups": [],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "B23",
+   "question": "天內可以退貨嗎？有沒有特別規定？",
+   "expected_sources": [
+    "return_policy#鑑賞期規範"
+   ],
+   "required_keyword_groups": [],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "B24",
+   "question": "收到貨後要保留哪些东西？",
+   "expected_sources": [
+    "return_policy#鑑賞期規範"
+   ],
+   "required_keyword_groups": [],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "B25",
+   "question": "我買了個刮鬍刀，已經開封用過了，能退嗎？",
+   "expected_sources": [
+    "return_policy#不可退貨例外"
+   ],
+   "required_keyword_groups": [],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "B26",
+   "question": "生鮮食品已經開封了，能換貨嗎？",
+   "expected_sources": [
+    "return_policy#不可退貨例外"
+   ],
+   "required_keyword_groups": [],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "B27",
+   "question": "我買的入耳式耳機已經用過了，這能退嗎？",
+   "expected_sources": [
+    "return_policy#不可退貨例外"
+   ],
+   "required_keyword_groups": [],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "B28",
+   "question": "生鮮食品已經吃過了，這能申請換貨嗎？",
+   "expected_sources": [
+    "return_policy#不可退貨例外"
+   ],
+   "required_keyword_groups": [],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "B29",
+   "question": "我上星期五收到貨，想問下這個禮拜三退可以嗎？",
+   "expected_sources": [
+    "return_policy#退貨申請期限"
+   ],
+   "required_keyword_groups": [],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "B30",
+   "question": "這包裹是前天收到的，那我應該幾號前去申請退貨比较好？",
+   "expected_sources": [
+    "return_policy#退貨申請期限"
+   ],
+   "required_keyword_groups": [],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "B31",
+   "question": "我收到的商品有問題，可以申請保修嗎？",
+   "expected_sources": [
+    "return_policy#退貨申請期限"
+   ],
+   "required_keyword_groups": [],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "B32",
+   "question": "商品是在保固期內，那我要申請保修還是退貨呢？",
+   "expected_sources": [
+    "return_policy#退貨申請期限"
+   ],
+   "required_keyword_groups": [],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "B33",
+   "question": "我收到的鞋子有破洞，這是不是要我自己出退貨的運費啊？",
+   "expected_sources": [
+    "shipping_fees#瑕疵與寄錯運費"
+   ],
+   "required_keyword_groups": [],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "B34",
+   "question": "賣家寄錯衣服給我，這退貨的車費要我自己付嗎？",
+   "expected_sources": [
+    "shipping_fees#瑕疵與寄錯運費"
+   ],
+   "required_keyword_groups": [],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "B35",
+   "question": "商品有瑕疵，可是我得花錢寄回去嗎？",
+   "expected_sources": [
+    "shipping_fees#瑕疵與寄錯運費"
+   ],
+   "required_keyword_groups": [],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "B36",
+   "question": "我收到的商品和賣家寄出的不一樣，退貨的運費要自己出嗎？",
+   "expected_sources": [
+    "shipping_fees#瑕疵與寄錯運費"
+   ],
+   "required_keyword_groups": [],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "B37",
+   "question": "我最近想退件，但已經穿過一次了，這還算個人因素嗎？",
+   "expected_sources": [
+    "shipping_fees#個人因素退貨運費"
+   ],
+   "required_keyword_groups": [],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "B38",
+   "question": "尺寸根本不是問題，就是覺得太大了，這樣能退嗎？",
+   "expected_sources": [
+    "shipping_fees#個人因素退貨運費"
+   ],
+   "required_keyword_groups": [],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "B39",
+   "question": "衣服拿到手後，有稍微試過看合不合，但不是品質問題，這樣能申請退貨嗎？",
+   "expected_sources": [
+    "shipping_fees#個人因素退貨運費"
+   ],
+   "required_keyword_groups": [],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "B40",
+   "question": "我這件是因為換季不想再穿了，這樣退的話要自己付運費啊？",
+   "expected_sources": [
+    "shipping_fees#個人因素退貨運費"
+   ],
+   "required_keyword_groups": [],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "B41",
+   "question": "我之前滿一千免運，現在退了一件，剩一千二，要被扣80塊運費嗎？",
+   "expected_sources": [
+    "shipping_fees#滿額免運部分退貨"
+   ],
+   "required_keyword_groups": [],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "B42",
+   "question": "那我退貨後的退款會少多少啊？",
+   "expected_sources": [
+    "shipping_fees#滿額免運部分退貨"
+   ],
+   "required_keyword_groups": [],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "B43",
+   "question": "我之前訂單滿一千免運，現在退了一件，會被扣運費嗎？",
+   "expected_sources": [
+    "shipping_fees#滿額免運部分退貨"
+   ],
+   "required_keyword_groups": [],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "B44",
+   "question": "這表示我退貨後還會有80塊運費扣掉嗎？",
+   "expected_sources": [
+    "shipping_fees#滿額免運部分退貨"
+   ],
+   "required_keyword_groups": [],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "B45",
+   "question": "我今年已经是第三次要退貨了，是不是都得自己付80塊運費啊？",
+   "expected_sources": [
+    "vip_and_exceptions#VIP退貨優惠"
+   ],
+   "required_keyword_groups": [],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "B46",
+   "question": "這80塊退貨運費是怎麼算的？是從2次變成1次嗎？",
+   "expected_sources": [
+    "vip_and_exceptions#VIP退貨優惠"
+   ],
+   "required_keyword_groups": [],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "B47",
+   "question": "去年我有交過VIP年費，那我今年還有2次免運退貨的機會嗎？",
+   "expected_sources": [
+    "vip_and_exceptions#VIP退貨優惠"
+   ],
+   "required_keyword_groups": [],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "B48",
+   "question": "我今年的免運退貨次數用完了，那要怎么退貨比較划算？",
+   "expected_sources": [
+    "vip_and_exceptions#VIP退貨優惠"
+   ],
+   "required_keyword_groups": [],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "B49",
+   "question": "我買的商品跟贈品是分開包裝的，如果我要退，需要一起退回嗎？",
+   "expected_sources": [
+    "vip_and_exceptions#組合商品與贈品"
+   ],
+   "required_keyword_groups": [],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "B50",
+   "question": "我退了一半的商品，贈品也是未拆封的，那我需要一起退回嗎？",
+   "expected_sources": [
+    "vip_and_exceptions#組合商品與贈品"
+   ],
+   "required_keyword_groups": [],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "B51",
+   "question": "如果我只退主商品，贈品是未拆封的，會不會影響我退款？",
+   "expected_sources": [
+    "vip_and_exceptions#組合商品與贈品"
+   ],
+   "required_keyword_groups": [],
+   "forbidden_keywords": []
+  },
+  {
+   "id": "B52",
+   "question": "我拆了個別商品，贈品也拿來用了，這樣還可以一起退嗎？",
+   "expected_sources": [
+    "vip_and_exceptions#組合商品與贈品"
+   ],
+   "required_keyword_groups": [],
+   "forbidden_keywords": []
+  }
+ ],
+ "defect": [
+  "收到的耳機聲音沙沙的，根本無法使用。",
+  "新買的鍵盤打字的時候卡頓超嚴重，很失望。",
+  "外套穿兩次就發現領口破了，寄回很麻�ANKU。",
+  "保溫瓶竟然漏了，喝咖啡時全都灑了。",
+  "冷凍食品到手都融化了，太失敗了。",
+  "刮鬍刀用了幾次就壞了，根本不能用。",
+  "新買的檯燈開機就報警，不安全。",
+  "背包一開就發現少了一個隔層，好無聊。",
+  "行動電源充電時一直報警，太讓人生氣了。",
+  "鞋子穿了一次就磨腳，真搞不懂。",
+  "收到的耳機耳塞有一個破洞，很無聊。",
+  "鍵盤按鍵不靈敏，好像壞了一樣。",
+  "外套袖子短了很多，根本穿不了。",
+  "保溫瓶拿在手上很燙手，根本無法使用。",
+  "冷凍食品包裝破了，東西都散開了。",
+  "刮鬍刀刀片生銹了，很難清理。",
+  "新檯燈的燈罩掉了，很奇怪。",
+  "背包的拉鍊很鬆，很容易壞。",
+  "行動電源充電時很熱，怕會起火。",
+  "收到的鞋子尺寸不合，穿不了。",
+  "耳機的線扯斷了，不可以用。",
+  "新鍵盤的按键有幾個按不動。",
+  "外套扣子掉了一個，好失望。",
+  "保溫瓶蓋子打不開，很困擾。",
+  "冷凍食品到手就融化了，真難受。"
+ ],
+ "not_defect": [
+  "我想退這副耳機，我覺得太貴了。",
+  "這把鍵盤我已經買過了，不想再花了。",
+  "這件外套我應該買L的，現在穿有點緊。",
+  "這個保溫瓶-tank不重，但我覺得太大了。",
+  "這包冷凍食品-interesting，但我不知道自己還能不能吃這種東西。",
+  "刮鬍刀-我還是先用現有的吧，感覺這款並沒有什麼特別。",
+  "這盞檯燈-design-interesting，但我家的燈光已經足夠了。",
+  "我買這個背包太匆忙了，現在看不太喜歡。",
+  "這顆行動電源-price-interesting，但感覺我並不需要。",
+  "這雙鞋子-too-interesting，我應該再考慮一下。",
+  "這對耳機-design-interesting，但我已經有了另一對。",
+  "我剛剛買的鍵盤-keyboard-interesting，但我現在有一對了。",
+  "我買的外套-design-interesting，但我覺得太貴了。",
+  "我剛買的保溫瓶-interesting，但我已經有一個了。",
+  "這包冷凍食品-interesting，但冰箱快满了。",
+  "這把刮鬍刀-interesting，但我還在用另一把。",
+  "我買的背包-interesting，但我覺得太重了。",
+  "這盞檯燈-interesting，但我已經有兩個了。",
+  "我買的鞋子-interesting，但我覺得不適合我。",
+  "我剛買的鍵盤-interesting，但我已經有一個了。",
+  "我買的外套-interesting，但太貴了。",
+  "這對耳機-interesting，但我已經有另一對了。",
+  "這顆行動電源-interesting，但我覺得太大了。",
+  "這把刮鬍刀-interesting，但我覺得太貴了。",
+  "我買的背包-interesting，但太沉了。"
+ ]
+}

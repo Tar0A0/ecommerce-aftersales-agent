@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from src.agent.llm import _DEFECT_PROMPT
 from src.agent.orchestrator import Orchestrator
 from src.config import BASE_DIR, Settings
 from src.models import ApprovalRequest, ChatRequest
@@ -166,6 +167,65 @@ def test_model_timeout_still_gives_a_readable_reply(
     assert "狀態：delivered，已收到 3 天" in prompts[-1]
     assert "已送達，收到商品 3 天" in resp.answer
     assert "delivered" not in resp.answer
+    assert "人工審核" in resp.answer  # said even when the model's reply leaves it out
+
+
+def test_fault_in_the_customers_own_words(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _, _, mcp_client, orch = _make_env(tmp_path)
+    ask = "我要申請 ORD-1006 入耳式耳機退貨退款，"
+
+    # No model: keywords decide, and denying a fault is not reporting one.
+    for reason, eligible in (("試用後沒聲音", True), ("沒有故障，只是不喜歡", False)):
+        checked = mcp_client.call_tool(
+            "check_return_eligibility", {"order_id": "ORD-1006", "reason": ask + reason}
+        )
+        assert checked["eligible"] is eligible, reason
+
+    # With a model, its reading of the message decides, and it is asked once per case.
+    asked: list[str] = []
+    reading = ""
+
+    def model(system_prompt: str, user_prompt: str, model_override: str | None = None) -> str:
+        if system_prompt != _DEFECT_PROMPT:
+            return "政策說明"
+        asked.append(user_prompt)
+        return reading
+
+    monkeypatch.setattr(orch.llm, "use_openai", True)
+    monkeypatch.setattr(orch.llm, "_chat_completion", model)
+    reading = "瑕疵"
+    resp = orch.run(ChatRequest(message=ask + "左邊像塞了棉花"))
+    assert resp.status == "awaiting_approval"
+    assert resp.pending_action is not None and resp.pending_action.amount == 1590
+    assert asked == [ask + "左邊像塞了棉花"]
+    reading = "非瑕疵"
+    resp = orch.run(ChatRequest(message=ask + "戴起來不習慣"))
+    assert resp.status == "completed" and resp.pending_action is None
+
+    # The buyer never pays for a fault, so the model is not shown that clause.
+    for reading, shown in (("瑕疵", False), ("非瑕疵", True)):
+        resp = orch.run(ChatRequest(message="檯燈不會亮，寄回去運費誰付？"))
+        assert ("shipping_fees#個人因素退貨運費" in {c.ref for c in resp.citations}) is shown
+
+
+def test_wrong_sum_is_replaced_by_the_clause(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _, _, _, orch = _make_env(tmp_path)
+    monkeypatch.setattr(orch.llm, "use_openai", True)
+    monkeypatch.setattr(orch.llm, "_chat_completion", lambda *_, **__: reply)
+    for reply, kept in (
+        ("1,680 - 325 = 1,355，剩餘金額 1,355 元低於 1000 元，須補扣運費", False),
+        ("3180 - 1090 = 1090，剩餘金額 1090 元沒有低於 1000 元", False),
+        ("剩餘金額 640 元沒有低於 1000 元", False),
+        ("1,680 - 325 = 1,355，剩餘金額 1,355 元沒有低於 1000 元", True),
+        ("剩餘金額 640 元低於 1000 元，須補扣運費", True),
+    ):
+        answer = orch.run(ChatRequest(message="免運訂單退掉一件，要補運費嗎？")).answer
+        assert (reply in answer) is kept, reply
+        assert kept or "須補扣原出貨運費新台幣 80 元" in answer
 
 
 def test_max_steps_enforcement(tmp_path: Path) -> None:

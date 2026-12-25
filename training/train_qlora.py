@@ -27,7 +27,8 @@ ADAPTER_DIR = OUTPUT_DIR / "lora_adapter"
 MERGED_DIR = OUTPUT_DIR / "merged_hf"
 GGUF_PATH = OUTPUT_DIR / "aftersales-qwen-1.5b-q8_0.gguf"
 METRICS_PATH = OUTPUT_DIR / "training_metrics.json"
-MAX_SEQ_LENGTH = 1024
+MAX_SEQ_LENGTH = 1536
+EPOCHS = 2
 
 
 def _load_jsonl(path: Path) -> list[dict[str, Any]]:
@@ -57,18 +58,15 @@ def _tokenize_assistant_only(
     )
 
     prompt_ids = tokenizer(prompt_text, add_special_tokens=False)["input_ids"]
-    full_ids = tokenizer(
-        full_text, add_special_tokens=False, truncation=True, max_length=max_length
-    )["input_ids"]
+    full_ids = tokenizer(full_text, add_special_tokens=False)["input_ids"]
+    if len(full_ids) > max_length:
+        # Truncating would cut the end of the answer, the part being taught.
+        raise ValueError(f"{len(full_ids)} tokens > {max_length}: {messages[-2]['content'][:60]}")
 
     labels = list(full_ids)
     mask_len = min(len(prompt_ids), len(labels))
     for i in range(mask_len):
         labels[i] = -100
-
-    # Ensure at least one supervised token remains after truncation.
-    if all(x == -100 for x in labels):
-        labels[-1] = full_ids[-1]
 
     return {
         "input_ids": full_ids,
@@ -161,10 +159,11 @@ def main() -> None:
     # Evaluate before training for genuine loss before/after curve.
     training_args = TrainingArguments(
         output_dir=str(OUTPUT_DIR / "trainer_tmp"),
-        num_train_epochs=3,
+        num_train_epochs=EPOCHS,
         per_device_train_batch_size=2,
         per_device_eval_batch_size=2,
         gradient_accumulation_steps=4,
+        group_by_length=True,
         learning_rate=2e-4,
         lr_scheduler_type="cosine",
         warmup_ratio=0.1,
@@ -256,7 +255,7 @@ def main() -> None:
         "quant_type": "q8_0",
         "lora_r": 16,
         "lora_alpha": 32,
-        "epochs": 3,
+        "epochs": EPOCHS,
         "learning_rate": 2e-4,
         "max_seq_length": MAX_SEQ_LENGTH,
         "train_samples": len(train_rows),

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import re
 
 import httpx
 
@@ -10,6 +11,19 @@ from src.security.guard import SafetyGuard
 
 logger = logging.getLogger(__name__)
 _GUARD = SafetyGuard()
+_DEFECT_PROMPT = (
+    "判斷客人是不是在反映「收到的商品有問題」：故障、破損、變質、缺件、寄錯都算。"
+    "不喜歡、買錯、用不到、只是詢問，或客人自己弄壞的，都不算。只回答「瑕疵」或「非瑕疵」。"
+)
+_SUM_RE = re.compile(r"(?:(\d+) - (\d+) = \d+，)?剩餘金額 (\d+) 元(沒有)?低於 (\d+) 元")
+
+
+def _sum_is_wrong(reply: str) -> bool:
+    """A small model gets about one partial-return sum in ten wrong, and the customer pays for it."""
+    return any(
+        (total and int(total) - int(back) != int(left)) or (int(left) < int(line)) == bool(not_below)
+        for total, back, left, not_below, line in _SUM_RE.findall(reply.replace(",", ""))
+    )
 
 
 class LLMClient:
@@ -21,6 +35,23 @@ class LLMClient:
             settings.llm_mode == "ollama"
             or (settings.llm_mode == "openai" and bool(settings.llm_api_key.strip()))
         )
+        # Shared by every call: setting up a client takes longer than the model needs for a short reply.
+        self._http = httpx.Client(timeout=90.0)
+
+    def reports_defect(
+        self, message: str, model_override: str | None = None
+    ) -> bool | None:
+        """Does the customer say the item arrived faulty or wrong, in whatever words? None if no model can tell."""
+        if not self.use_openai:
+            return None
+        try:
+            reply = self._chat_completion(_DEFECT_PROMPT, message, model_override=model_override)
+        except Exception as exc:
+            logger.warning("LLM defect check failed, falling back to keywords: %s", exc)
+            return None
+        if "非瑕疵" in reply:
+            return False
+        return True if "瑕疵" in reply else None
 
     def synthesize_policy_answer(
         self,
@@ -60,6 +91,8 @@ class LLMClient:
                 raw = self._chat_completion(
                     system_prompt, user_prompt, model_override=model_override
                 )
+                if _sum_is_wrong(raw):
+                    raise ValueError(f"wrong sum in the reply: {raw}")
                 return _GUARD.sanitize_citations(raw, valid_refs)
             except Exception as exc:
                 logger.warning("LLM policy synthesis failed, falling back to grounded mock: %s", exc)
@@ -114,7 +147,7 @@ class LLMClient:
         headers: dict[str, str] = {}
         if self.settings.llm_api_key.strip():
             headers["Authorization"] = f"Bearer {self.settings.llm_api_key.strip()}"
-        resp = httpx.post(
+        resp = self._http.post(
             f"{self.settings.llm_base_url}/chat/completions",
             headers=headers,
             json={
@@ -125,7 +158,6 @@ class LLMClient:
                     {"role": "user", "content": user_prompt},
                 ],
             },
-            timeout=90.0,
         )
         resp.raise_for_status()
         data = resp.json()

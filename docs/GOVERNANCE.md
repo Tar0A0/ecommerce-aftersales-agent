@@ -10,7 +10,7 @@
 | --- | --- | --- | --- | --- |
 | `search_policy` | `read`（低） | 本機 RAG 向量檢索 `data/policies/*.md` 政策片段 | 否 | 唯讀知識庫查詢，回傳 `doc_id#section` 引用供驗證 |
 | `get_order` | `read`（低） | 依單一 `order_id` 查詢訂單明細，禁止全表傾印 | 否 | 僅接受合法訂單格式（如 `ORD-1001`）；輸出經 PII 遮罩 |
-| `check_return_eligibility` | `read`（低） | 檢核鑑賞期、品類限制、拆封狀態與退款紀錄 | 否 | 唯讀規則運算，不會變更訂單狀態 |
+| `check_return_eligibility` | `read`（低） | 檢核鑑賞期、品類限制、拆封狀態與退款紀錄 | 否 | 唯讀規則運算，不會變更訂單狀態。模型只負責判讀客人是否反映商品有問題（`defect`），資格由規則決定；判讀結果最多讓案件進到人工審核，不會直接退款 |
 | `create_refund` | `dangerous_write`（高） | 執行訂單退款並寫入 DB 狀態為 `refunded` | **是（強制暫停於 `awaiting_approval`）** | 缺乏 `approved_by`、金額超過實付金額、或訂單已退款一律拒絕（即使繞過 UI 或 Prompt 亦然） |
 
 **MCP 邊界原則**：

@@ -34,6 +34,7 @@ _ORDER_ID_RE = re.compile(r"ORD-\d{4}", re.IGNORECASE)
 _REFUND_INTENT_KEYWORDS = ("退貨", "退款", "刷退", "退錢", "退掉", "refund", "return")
 _INQUIRY_RE = re.compile(r"(?:可以|能不能|可不可以|是否能|是否可).{0,6}(?:退貨|退款|退)|嗎[?？]?$|[?？]$")
 _ACTION_RE = re.compile(r"申請|幫我|我要|辦理|執行|提交|我要退")
+FAULT_QUERY = " 瑕疵品換貨"  # finds the exchange clauses however the customer worded the fault
 _CODE_TO_POLICY_REF = {
     "already_refunded": "refund_rules#退款金額上限",
     "hygiene_opened": "return_policy#不可退貨例外",
@@ -240,6 +241,17 @@ class Orchestrator:
             )
         return None
 
+    def _reports_defect(self, state: SessionState) -> bool | None:
+        """Asks the model once per case; the checkpoint keeps the answer for later steps and for resume."""
+        if "reports_defect" not in state.worker_outputs:
+            state.worker_outputs["reports_defect"] = json.dumps(
+                self.llm.reports_defect(
+                    state.user_message,
+                    model_override=state.worker_outputs.get("_llm_model"),
+                )
+            )
+        return json.loads(state.worker_outputs["reports_defect"])
+
     def _step_get_order(self, state: SessionState, order_id: str) -> dict[str, Any]:
         result = self.mcp_client.call_tool("get_order", {"order_id": order_id})
         status = "ok" if result.get("found") else "error"
@@ -265,6 +277,7 @@ class Orchestrator:
             "order_id": order_id,
             "reason": state.user_message,
             "opened": opened,
+            "defect": self._reports_defect(state),
         }
         result = self.mcp_client.call_tool("check_return_eligibility", args)
         status = "ok" if result.get("code") != "not_found" else "error"
@@ -286,9 +299,13 @@ class Orchestrator:
         is_v2 = state.policy_profile == "v2"
         top_k = 3 if is_v2 else 1
         expand = is_v2
-        citations = self.rag_tool.search(
-            state.user_message, top_k=top_k, expand_query=expand
-        )
+        query = state.user_message
+        fault = is_v2 and self._reports_defect(state)
+        if fault:
+            query += FAULT_QUERY
+        citations = self.rag_tool.search(query, top_k=top_k, expand_query=expand)
+        if fault:  # the seller pays for these, and a small model mixes up the two shipping clauses
+            citations = [c for c in citations if c.section != "個人因素退貨運費"]
         for c in citations:
             AGENT_RAG_RETRIEVAL_SCORE.observe(c.score)
         AGENT_TOOL_CALLS_TOTAL.labels(
@@ -307,7 +324,7 @@ class Orchestrator:
         return {
             "tool_name": "rag_search",
             "tool_args": {
-                "query": state.user_message,
+                "query": query,
                 "top_k": top_k,
                 "expand_query": expand,
             },
@@ -446,6 +463,8 @@ class Orchestrator:
                 valid_refs=valid_refs,
                 model_override=model_override,
             )
+            if order_id and "審核" not in final_answer:  # small models sometimes leave this out
+                final_answer += "\n\n退款會經人工審核後辦理。"
 
         for facts, plain in plain_wording.items():
             final_answer = final_answer.replace(facts, plain)

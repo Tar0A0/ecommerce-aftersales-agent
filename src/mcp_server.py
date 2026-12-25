@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import re
 from typing import Any
 
 from mcp.server.fastmcp import FastMCP
@@ -10,6 +11,12 @@ from starlette.responses import JSONResponse
 
 from src.config import Settings
 from src.storage.state import StateStore
+
+
+_DEFECT_RE = re.compile(
+    r"(?<![沒無非])(?<!沒有)(?<!任何)(?:瑕疵|故障|壞掉|破損|寄錯|異常)"
+    r"|沒有?聲音|沒有?反應|不能用|開不了機|無法開機|充不了?[進電]|不會[動亮響]"
+)
 
 
 def _get_store() -> StateStore:
@@ -46,9 +53,12 @@ def build_server(host: str = "0.0.0.0", port: int = 8001) -> FastMCP:
 
     @server.tool()
     def check_return_eligibility(
-        order_id: str, reason: str, opened: bool = False
+        order_id: str, reason: str, opened: bool = False, defect: bool | None = None
     ) -> dict[str, Any]:
-        """Evaluate return, exchange, or warranty eligibility for an order."""
+        """Evaluate return, exchange, or warranty eligibility for an order.
+
+        `defect` is the agent's reading of the reason; leave it out to go by keywords.
+        """
         store = _get_store()
         order = store.get_order(order_id, mask_pii=True)
         if not order:
@@ -59,9 +69,7 @@ def build_server(host: str = "0.0.0.0", port: int = 8001) -> FastMCP:
                 "message": f"找不到訂單 {order_id}。",
             }
 
-        is_defect = any(
-            kw in reason for kw in ("瑕疵", "故障", "壞掉", "破損", "寄錯", "異常")
-        )
+        is_defect = bool(_DEFECT_RE.search(reason)) if defect is None else defect
         is_opened = bool(opened or order["opened"])
         days = int(order.get("days_since_delivery", 0))
         category = str(order["category"])

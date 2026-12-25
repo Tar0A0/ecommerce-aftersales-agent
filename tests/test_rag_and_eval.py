@@ -20,6 +20,21 @@ def test_vector_store_indexing_and_citations() -> None:
     assert "exchange_warranty#保固維修轉介" in warranty_refs
 
 
+def test_everyday_wording_finds_the_clause() -> None:
+    vs = VectorStore(BASE_DIR / "data" / "policies")
+    for question, ref in (
+        ("我付現拿貨的，錢要怎麼還我？", "refund_rules#貨到付款退款"),
+        ("帳單上還沒看到退回來的錢", "refund_rules#信用卡退款"),
+        ("泳衣封膜還在，能退嗎", "return_policy#不可退貨例外"),
+        ("用了三個月突然不動了", "exchange_warranty#保固維修轉介"),
+        ("買一送一只退一個行嗎", "vip_and_exceptions#組合商品與贈品"),
+        ("退款等了三個星期還沒進來", "refund_rules#信用卡退款"),  # waiting, not late
+        ("這張單退過了，能再幫我退一次嗎", "refund_rules#退款金額上限"),
+    ):
+        assert ref in {c.ref for c in vs.search(question)}, question
+    assert vs.search("今天天氣如何？") == []
+
+
 def test_eval_v2_improves_over_v1() -> None:
     dataset = load_dataset()
     assert len(dataset) == 10
